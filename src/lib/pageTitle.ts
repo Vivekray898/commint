@@ -1,25 +1,25 @@
-const HOME_TITLE = "Commint — PYQ aur Syllabus, seedha kholo";
+const HOME_TITLE = "PYQwala — PYQ aur Syllabus, seedha kholo";
 
 const STATIC_TITLES: Record<string, string> = {
-  "/search": "Search - Commint",
-  "/guidelines": "Guidelines - Commint",
-  "/leaderboard": "Leaderboard - Commint",
-  "/staff": "Community team - Commint",
-  "/new": "Discussion shuru karo - Commint",
-  "/privacy": "Privacy - Commint",
-  "/contact": "Contact - Commint",
-  "/login": "Login - Commint",
-  "/register": "Join karo - Commint",
-  "/password-forget": "Password bhool gaye - Commint",
-  "/password-reset": "Password reset - Commint",
-  "/admin": "Admin - Commint",
-  "/admin/papers": "Admin - Papers - Commint",
-  "/admin/new": "Admin - Naya paper - Commint",
-  "/admin/users": "Admin - Users - Commint",
-  "/admin/options": "Admin - Course aur subject - Commint",
-  "/moderator": "Moderation queue - Commint",
-  "/panel": "Tumhari space - Commint",
-  "/panel/submit": "Naya paper submit - Commint",
+  "/search": "Search - PYQwala",
+  "/guidelines": "Guidelines - PYQwala",
+  "/leaderboard": "Leaderboard - PYQwala",
+  "/staff": "Community team - PYQwala",
+  "/new": "Discussion shuru karo - PYQwala",
+  "/privacy": "Privacy - PYQwala",
+  "/contact": "Contact - PYQwala",
+  "/login": "Login - PYQwala",
+  "/register": "Join karo - PYQwala",
+  "/password-forget": "Password bhool gaye - PYQwala",
+  "/password-reset": "Password reset - PYQwala",
+  "/admin": "Admin - PYQwala",
+  "/admin/papers": "Admin - Papers - PYQwala",
+  "/admin/new": "Admin - Naya paper - PYQwala",
+  "/admin/users": "Admin - Users - PYQwala",
+  "/admin/options": "Admin - Course aur subject - PYQwala",
+  "/moderator": "Moderation queue - PYQwala",
+  "/panel": "Tumhari space - PYQwala",
+  "/panel/submit": "Naya paper submit - PYQwala",
 };
 
 const COURSE_NAMES: Record<string, string> = {
@@ -63,7 +63,7 @@ function libraryTitle(pathname: string, root: "PYQs" | "Syllabus"): string {
     if (sem) tail.push(sem);
     if (parts[3]) tail.push(pretty(parts[3]));
   }
-  return `${tail.join(" - ")} - Commint`;
+  return `${tail.join(" - ")} - PYQwala`;
 }
 
 /** One predictable document title for every route. PaperView refines it with the paper name. */
@@ -71,29 +71,29 @@ export function pageTitleFor(pathname: string, search = ""): string {
   if (pathname === "/") return HOME_TITLE;
   if (pathname.startsWith("/pyqs")) return libraryTitle(pathname, "PYQs");
   if (pathname.startsWith("/syllabus")) return libraryTitle(pathname, "Syllabus");
-  if (pathname.startsWith("/paper/")) return "Paper - Commint";
+  if (pathname.startsWith("/paper/")) return "Paper - PYQwala";
   if (pathname.startsWith("/admin/") && pathname.endsWith("/edit")) {
-    return "Admin - Paper edit - Commint";
+    return "Admin - Paper edit - PYQwala";
   }
   if (pathname.startsWith("/moderator/") && pathname.endsWith("/edit")) {
-    return "Moderation - Paper edit - Commint";
+    return "Moderation - Paper edit - PYQwala";
   }
 
   const exact = STATIC_TITLES[pathname];
   if (exact) {
     if (pathname === "/search") {
       const query = new URLSearchParams(search).get("q")?.trim();
-      if (query) return `Search: ${query} - Commint`;
+      if (query) return `Search: ${query} - PYQwala`;
     }
     return exact;
   }
 
   if (pathname.startsWith("/category/")) {
-    return `${pretty(pathname.slice("/category/".length))} - Forum - Commint`;
+    return `${pretty(pathname.slice("/category/".length))} - Forum - PYQwala`;
   }
   if (pathname.startsWith("/forum/")) {
-    return `${pretty(pathname.slice("/forum/".length))} - Forum - Commint`;
+    return `${pretty(pathname.slice("/forum/".length))} - Forum - PYQwala`;
   }
-  if (pathname.startsWith("/topic/")) return "Topic - Commint";
-  return "Page nahi mila - Commint";
+  if (pathname.startsWith("/topic/")) return "Topic - PYQwala";
+  return "Page nahi mila - PYQwala";
 }

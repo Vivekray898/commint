@@ -1,5 +1,5 @@
 -- ============================================================
--- commint — paper library backend
+-- PYQwala — paper library backend
 --
 -- ONE papers table is the source of truth for PYQs + syllabus.
 -- Public taxonomy is stored separately so empty courses, years,

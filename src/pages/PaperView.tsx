@@ -102,7 +102,7 @@ export default function PaperView() {
   }, [paperId]);
 
   useEffect(() => {
-    if (paper) document.title = `${paper.title} - Commint`;
+    if (paper) document.title = `${paper.title} - PYQwala`;
   }, [paper]);
 
   useEffect(() => {

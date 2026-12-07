@@ -1,5 +1,5 @@
 // ============================================================
-// Commint library data — one file, no backend.
+// PYQwala library data — one file, no backend.
 //
 // Naya paper add karna ho? Neeche `pyqs` array mein ek object add karo.
 // Naya syllabus add karna ho? `syllabus` array mein ek object add karo.

@@ -19,7 +19,7 @@ export default function Privacy() {
         </span>
         <h1>Privacy</h1>
         <p>
-          Commint kya store karta hai, kyun, aur kaise hata sakte ho. Students
+          PYQwala kya store karta hai, kyun, aur kaise hata sakte ho. Students
           ke liye likha short version, lawyers ke liye nahi.
         </p>
         <span className="pageMeta">Aakhri update: February 2026</span>

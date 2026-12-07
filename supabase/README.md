@@ -1,4 +1,4 @@
-# Supabase setup — commint panels
+# Supabase setup — PYQwala panels
 
 The app expects the schema in [`migrations/0001_init.sql`](./migrations/0001_init.sql)
 on the linked project (`ifggfrzafyzmmtheulhh`). It has already been applied to

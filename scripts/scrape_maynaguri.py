@@ -58,7 +58,7 @@ def fetch(url: str, force: bool = False) -> str:
     if not force and os.path.exists(path) and os.path.getsize(path) > 500:
         with open(path, encoding="utf-8", errors="ignore") as handle:
             return handle.read()
-    request = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0 (compatible; commint-import/1.0)"})
+    request = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0 (compatible; PYQwala-import/1.0)"})
     for attempt in range(3):
         try:
             with urllib.request.urlopen(request, timeout=45) as response:

@@ -1,6 +1,6 @@
 # mmstown.net — captured data
 
-Source of record for this file: the live teardown pass on mmstown.net, written into `mmstown-net-teardown/` as a doc artifact and mirrored here as markdown for the commint build.
+Source of record for this file: the live teardown pass on mmstown.net, written into `mmstown-net-teardown/` as a doc artifact and mirrored here as markdown for the PYQwala build.
 
 This file is the data layer reference for the replica. It keeps what was confirmed from the page separate from what was inferred, and it names the pieces that were not reachable.
 
@@ -187,9 +187,9 @@ These are reads from the visible structure, not confirmed from a deeper inspecti
 - post edit/delete/ownership behavior
 - any internal/ops surface
 
-## Notes for the commint replica
+## Notes for the PYQwala replica
 
 - The replica is built off the confirmed forum shape, not off the source site's subject matter.
 - The seed data in `src/seed.ts` is repurposed into a student-education community: Notes & Study Material, Syllabus & Timetables, Resources & Requests.
-- The real mmstown scrape path is `npm run scrape` inside commint, which writes `public/seed/mmstown.json`.
+- The real mmstown scrape path is `npm run scrape` inside PYQwala, which writes `public/seed/mmstown.json`.
 - Registration is disabled on the source site and the guessed password-forget path 404s, so the scrape stays on the public surface and names what it cannot reach.

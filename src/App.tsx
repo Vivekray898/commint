@@ -206,12 +206,12 @@ export default function App() {
 
           <header className="siteHeader">
             <div className="container headerInner">
-              <Link to="/" className="brand" aria-label="Commint home">
+              <Link to="/" className="brand" aria-label="PYQwala home">
                 <span className="brandMark" aria-hidden="true">
                   c<span>/</span>
                 </span>
                 <span className="brandText">
-                  commint<span className="brandDot">.</span>
+                  PYQwala<span className="brandDot">.</span>
                 </span>
               </Link>
 
@@ -299,7 +299,7 @@ export default function App() {
                 c<span>/</span>
               </span>
               <span className="brandText">
-                commint<span className="brandDot">.</span>
+                PYQwala<span className="brandDot">.</span>
               </span>
             </Link>
             <p>
@@ -331,7 +331,7 @@ export default function App() {
           </div>
         </div>
         <div className="container footerBottom">
-          <span>© 2026 Commint. Students ne students ke liye banaya.</span>
+          <span>© 2026 PYQwala. Students ne students ke liye banaya.</span>
           <span className="footerBottom_note">Padho. Share karo. Cite karo.</span>
         </div>
       </footer>
@@ -387,7 +387,7 @@ export default function App() {
                 c<span>/</span>
               </span>
               <span className="brandText">
-                commint<span className="brandDot">.</span>
+                PYQwala<span className="brandDot">.</span>
               </span>
             </Link>
             <button

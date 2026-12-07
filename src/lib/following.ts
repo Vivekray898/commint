@@ -1,6 +1,6 @@
 /** Forum follows are a light, device-local convenience: no account data is
  *  written and the button never claims more than it does. */
-const KEY = "commint-forum-follows";
+const KEY = "PYQwala-forum-follows";
 
 function read(): string[] {
   try {

@@ -24,7 +24,7 @@ export default function AuthShell({ children }: { children: ReactNode }) {
             chahiye the.
           </h2>
           <p>
-            Commint pe students notes exchange karte hain, syllabus decode karte
+            PYQwala pe students notes exchange karte hain, syllabus decode karte
             hain, aur wo questions solve karte hain jo class mein puchne ka time
             nahi mila. Google se join karo — naya password yaad rakhne ki
             zaroorat nahi.

@@ -1,5 +1,5 @@
 -- ============================================================
--- commint — auth, roles, moderation schema
+-- PYQwala — auth, roles, moderation schema
 -- Run once in the Supabase SQL editor (or `supabase db push`).
 --
 -- Roles: user < moderator < admin, stored on profiles.role.
@@ -357,7 +357,7 @@ create table public.site_settings (
 );
 
 insert into public.site_settings (key, value)
-values ('announcement', '📌 Bookmark now: commint.net 🌟')
+values ('announcement', '📌 Bookmark now: PYQwala.net 🌟')
 on conflict (key) do nothing;
 
 alter table public.site_settings enable row level security;

@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import Icon from "./Icon";
 
-const KEY = "commint-theme";
+const KEY = "PYQwala-theme";
 
 function current(): "light" | "dark" {
   return document.documentElement.dataset.theme === "dark" ? "dark" : "light";

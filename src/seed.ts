@@ -1,5 +1,5 @@
 // ============================================================
-// commint seed data — student note-sharing community
+// PYQwala seed data — student note-sharing community
 // Shape mirrors the captured forum index: 4 category blocks,
 // 17 forums, topic rows with starter / replies / last poster.
 // ============================================================
@@ -883,7 +883,7 @@ export const categories: Category[] = [
   },
   {
     slug: "support",
-    name: "Commint support",
+    name: "PYQwala support",
     forums: [
       {
         slug: "posting-tutorial",
@@ -979,15 +979,15 @@ export const categories: Category[] = [
       },
       {
         slug: "campus-app",
-        name: "Commint app",
-        description: "Commint app ka official link. Sab trending ek jagah.",
+        name: "PYQwala app",
+        description: "PYQwala app ka official link. Sab trending ek jagah.",
         visits: "258,127",
         glyph: "A",
         color: "#28a745",
         topics: [
           {
             id: "t-1701",
-            title: "Commint App — download and features",
+            title: "PYQwala App — download and features",
             prefix: "app",
             cover: cover("#28a745", "#86efac", "A", "APP", "android"),
             starter: members.admin,

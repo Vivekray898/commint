@@ -76,8 +76,8 @@ export default function Contact() {
             Account, privacy ya safety issues ke liye. Term mein do working days
             ke andar reply karte hain; exam weeks mein thoda zyada time.
           </p>
-          <a className="button button--primary" href="mailto:contact@commint.net">
-            contact@commint.net
+          <a className="button button--primary" href="mailto:contact@PYQwala.net">
+            contact@PYQwala.net
             <Icon name="external" size={16} />
           </a>
           <span className="contactFinePrint">

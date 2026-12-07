@@ -1,5 +1,5 @@
 -- ============================================================
--- commint — community discussions, saves, and member bios
+-- PYQwala — community discussions, saves, and member bios
 -- Run after 0001_init.sql.
 -- ============================================================
 

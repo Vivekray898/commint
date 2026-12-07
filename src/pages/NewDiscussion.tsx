@@ -7,7 +7,7 @@ import { supabase } from "../lib/supabase";
 import { categories, findForum } from "../seed";
 import { invalidateTopicCache } from "../lib/topics";
 
-const DRAFT_KEY = "commint-topic-draft";
+const DRAFT_KEY = "PYQwala-topic-draft";
 const DRAFT_TTL = 7 * 24 * 60 * 60 * 1000;
 
 type Draft = {
