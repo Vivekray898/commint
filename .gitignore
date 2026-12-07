@@ -1,0 +1,23 @@
+# dependencies
+node_modules/
+
+# build output
+dist/
+dist-ssr/
+*.local
+
+# local env — never commit keys
+.env
+.env.*
+!.env.example
+
+# tooling / temp
+.tmp/
+.vite/
+supabase/.temp/
+supabase/.branches/
+
+# logs & os files
+*.log
+*.tsbuildinfo
+.DS_Store
