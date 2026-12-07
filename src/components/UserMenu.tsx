@@ -50,7 +50,7 @@ export default function UserMenu() {
         className="userMenu_trigger"
         aria-haspopup="menu"
         aria-expanded={open}
-        aria-label={`Account menu for ${profile.display_name}`}
+        aria-label={`${profile.display_name} ka account menu`}
         onClick={() => setOpen((value) => !value)}
       >
         {profile.avatar_url ? (
@@ -80,17 +80,17 @@ export default function UserMenu() {
           {profile.banned && (
             <div className="userMenu_notice">
               <Icon name="alert" size={16} />
-              Your account is suspended.
+              Tumhara account suspend hai.
             </div>
           )}
 
           <Link to="/panel" role="menuitem">
             <Icon name="user" size={18} />
-            Your space
+            Tumhari space
           </Link>
           <Link to="/new" role="menuitem">
             <Icon name="plus" size={18} />
-            Start a discussion
+            Discussion shuru karo
           </Link>
 
           {isMod && (
@@ -117,7 +117,7 @@ export default function UserMenu() {
             onClick={handleSignOut}
           >
             <Icon name="logout" size={18} />
-            Sign out
+            Logout
           </button>
         </div>
       )}

@@ -6013,3 +6013,787 @@ mark {
 .draftNotice_reset:hover {
   background: rgba(0, 0, 0, 0.04);
 }
+
+/* ============================================================
+   Library-first home + PYQ / Syllabus library
+   Mobile-first, one choice per screen, 44px+ targets.
+   ============================================================ */
+
+.siteMain--library {
+  padding-top: 0;
+}
+
+.libraryHeader {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  border-bottom: 1px solid var(--line);
+  background: var(--surface);
+  background: color-mix(in srgb, var(--surface) 92%, transparent);
+  backdrop-filter: blur(12px);
+}
+
+.libraryHeader_inner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  min-height: 64px;
+}
+
+.libraryHeader_actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.libraryHeader_actions .button {
+  min-height: 44px;
+}
+
+/* ---------- home ---------- */
+
+.home--library {
+  padding-top: 6px;
+}
+
+.libHero {
+  padding: 26px 0 36px;
+  border-bottom: 1px solid var(--line);
+  margin-bottom: 38px;
+}
+
+.libHero h1 {
+  max-width: 14ch;
+  margin: 18px 0 18px;
+  font-size: clamp(2.7rem, 7.4vw, 4.7rem);
+  line-height: 0.98;
+  letter-spacing: -0.03em;
+}
+
+.libHero_lede {
+  max-width: 60ch;
+  color: var(--ink-2);
+  font-size: clamp(1.02rem, 1.5vw, 1.14rem);
+  line-height: 1.6;
+}
+
+.libHero_cards {
+  display: grid;
+  gap: 14px;
+  margin-top: 30px;
+}
+
+.libHeroCard {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-height: 218px;
+  padding: 24px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: var(--shadow-sm);
+}
+
+.libHeroCard:hover {
+  border-color: var(--brand);
+}
+
+.libHeroCard--primary {
+  border-color: transparent;
+  background:
+    radial-gradient(120% 140% at 100% 0%, rgba(242, 184, 75, 0.22), transparent 55%),
+    linear-gradient(145deg, #312a9e 0%, var(--brand) 58%, #5b53ef 100%);
+  color: #fff;
+}
+
+.libHeroCard--primary:hover {
+  border-color: transparent;
+}
+
+.libHeroCard_icon {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 14px;
+  background: var(--brand-soft);
+  color: var(--brand);
+}
+
+.libHeroCard--primary .libHeroCard_icon {
+  background: rgba(255, 255, 255, 0.16);
+  color: #fff;
+}
+
+.libHeroCard_text {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.libHeroCard_text strong {
+  font-family: var(--font-display);
+  font-size: clamp(1.7rem, 3vw, 2.1rem);
+  font-weight: 600;
+  line-height: 1.05;
+}
+
+.libHeroCard_text > span {
+  max-width: 34ch;
+  color: var(--muted);
+  font-size: 14.5px;
+}
+
+.libHeroCard--primary .libHeroCard_text > span {
+  color: rgba(255, 255, 255, 0.8);
+}
+
+.libHeroCard_cta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: auto;
+  padding-top: 8px;
+  color: var(--brand);
+  font-size: 14.5px;
+  font-weight: 700;
+}
+
+.libHeroCard--primary .libHeroCard_cta {
+  color: #ffe8b8;
+}
+
+.libHero_note {
+  margin-top: 16px;
+  color: var(--faint);
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.libHow {
+  margin-bottom: 44px;
+  padding: 24px;
+  border: 1px solid var(--warm-line);
+  border-radius: var(--radius-lg);
+  background: var(--warm-soft);
+}
+
+.libHow h2 {
+  margin-bottom: 18px;
+  font-size: clamp(1.4rem, 2.6vw, 1.8rem);
+}
+
+.libHow_grid {
+  display: grid;
+  gap: 16px;
+}
+
+.libHow_step {
+  display: grid;
+  grid-template-columns: 32px minmax(0, 1fr);
+  column-gap: 12px;
+  align-items: center;
+}
+
+.libHow_step > span {
+  display: grid;
+  grid-row: span 2;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: var(--ink);
+  color: var(--bg);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.libHow_step strong {
+  font-size: 15px;
+}
+
+.libHow_step p {
+  color: var(--muted);
+  font-size: 13.5px;
+}
+
+.libQuickGrid {
+  display: grid;
+  gap: 10px;
+}
+
+.libQuick {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 72px;
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--ink);
+}
+
+.libQuick:hover {
+  border-color: var(--brand);
+}
+
+.libQuick > span:nth-child(2) {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.libQuick strong {
+  font-size: 16px;
+}
+
+.libQuick span span,
+.libQuick > span > span {
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.libQuick > svg {
+  flex: none;
+  color: var(--faint);
+}
+
+.libQuick_icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  border-radius: 12px;
+  background: var(--brand-soft);
+  color: var(--brand);
+}
+
+.libQuick--muted .libQuick_icon {
+  background: var(--surface-3);
+  color: var(--muted);
+}
+
+.forumMiniGrid {
+  display: grid;
+  gap: 10px;
+}
+
+.forumMini {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 58px;
+  padding: 14px 16px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--ink);
+}
+
+.forumMini strong {
+  flex: 1;
+  font-size: 15px;
+}
+
+.forumMini span {
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.forumMini svg {
+  color: var(--faint);
+}
+
+.forumMini:hover {
+  border-color: var(--brand);
+}
+
+/* ---------- library shell ---------- */
+
+.libPage {
+  max-width: 900px;
+  margin: 0 auto;
+  padding: 22px 0 80px;
+}
+
+.libCrumbs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px;
+  color: var(--muted);
+  font-size: 12.5px;
+  line-height: 1.5;
+}
+
+.libCrumbs_item {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+}
+
+.libCrumbs_item a {
+  padding: 5px 2px;
+  color: var(--ink-2);
+  font-weight: 500;
+}
+
+.libCrumbs_item a:hover {
+  color: var(--brand);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.libCrumbs_item svg {
+  flex: none;
+  color: var(--faint);
+}
+
+.libCrumbs_item [aria-current="page"] {
+  overflow: hidden;
+  max-width: 22ch;
+  color: var(--faint);
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.libActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 18px 0 24px;
+}
+
+.libActions .button {
+  min-height: 44px;
+}
+
+.libIntro {
+  margin-bottom: 24px;
+}
+
+.libIntro .eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 10px;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.libIntro .eyebrow svg {
+  color: var(--brand);
+}
+
+.libIntro h1 {
+  max-width: 20ch;
+  margin-bottom: 10px;
+  font-size: clamp(2rem, 6vw, 3.1rem);
+  line-height: 1.02;
+}
+
+.libIntro p {
+  max-width: 56ch;
+  color: var(--muted);
+  font-size: 15px;
+  line-height: 1.6;
+}
+
+.libIntro--paper h1 {
+  max-width: 30ch;
+  font-size: clamp(1.6rem, 4.4vw, 2.4rem);
+}
+
+.libGrid {
+  display: grid;
+  gap: 10px;
+}
+
+.libCard {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 76px;
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: var(--shadow-xs);
+}
+
+.libCard:hover {
+  border-color: var(--brand);
+}
+
+.libCard--big {
+  min-height: 102px;
+  padding: 20px;
+}
+
+.libCard_icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  background: var(--brand-soft);
+  color: var(--brand);
+}
+
+.libCard_body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  gap: 1px;
+}
+
+.libCard_body strong {
+  font-size: 18px;
+  line-height: 1.25;
+}
+
+.libCard--big .libCard_body strong {
+  font-family: var(--font-display);
+  font-size: clamp(1.6rem, 3vw, 2rem);
+  font-weight: 600;
+}
+
+.libCard_body > span {
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.libCard_meta {
+  margin-top: 2px;
+  color: var(--faint) !important;
+  font-size: 12px !important;
+  font-weight: 500;
+}
+
+.libCard_arrow {
+  flex: none;
+  color: var(--faint);
+}
+
+.libCard:hover .libCard_arrow {
+  color: var(--brand);
+}
+
+.libPaperList {
+  display: grid;
+  gap: 10px;
+}
+
+.libPaper {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 88px;
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: var(--shadow-xs);
+}
+
+.libPaper:hover {
+  border-color: var(--brand);
+}
+
+.libPaper_icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  background: var(--warm-soft);
+  color: var(--warm-ink);
+}
+
+.libPaper_body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  gap: 3px;
+}
+
+.libPaper_body strong {
+  font-size: 15.5px;
+  line-height: 1.35;
+}
+
+.libPaper_meta {
+  overflow: hidden;
+  color: var(--muted);
+  font-size: 12.5px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.libPaper_tags,
+.libTagRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.libPaper_tags {
+  margin-top: 3px;
+}
+
+.libTag {
+  display: inline-flex;
+  align-items: center;
+  min-height: 22px;
+  padding: 2px 8px;
+  border-radius: var(--radius-pill);
+  background: var(--surface-3);
+  color: var(--ink-2);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.libTag--warn {
+  background: var(--accent-soft);
+  color: var(--warm-ink);
+}
+
+.libPaper_cta {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 5px;
+  color: var(--brand);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.libPaper_cta svg {
+  color: var(--brand);
+}
+
+.libEmpty {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 28px 22px;
+  border: 1px dashed var(--line-strong);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+}
+
+.libEmpty_icon {
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  border-radius: 16px;
+  background: var(--surface-3);
+  color: var(--muted);
+}
+
+.libEmpty h1,
+.libEmpty h2 {
+  max-width: 24ch;
+  font-size: clamp(1.4rem, 3.6vw, 1.9rem);
+}
+
+.libEmpty p {
+  max-width: 48ch;
+  margin-bottom: 6px;
+  color: var(--muted);
+  font-size: 14.5px;
+}
+
+.libEmpty .button {
+  min-height: 44px;
+}
+
+.libHint {
+  margin-top: 12px;
+  color: var(--faint);
+  font-size: 12.5px;
+}
+
+/* ---------- paper viewer ---------- */
+
+.libOpen {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 14px;
+  padding: 24px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+}
+
+.libOpen p {
+  color: var(--muted);
+  font-size: 14.5px;
+}
+
+.pdfActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.pdfActions .button {
+  min-height: 44px;
+}
+
+.pdfShell {
+  overflow: hidden;
+  height: min(70vh, 760px);
+  min-height: 380px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius);
+  background: var(--surface-3);
+}
+
+.pdfFrame {
+  width: 100%;
+  height: 100%;
+  border: 0;
+}
+
+/* ---------- responsive ---------- */
+
+@media (min-width: 640px) {
+  .libPage {
+    padding-top: 30px;
+  }
+
+  .libGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .libGrid--sem {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .libGrid--courses {
+    grid-template-columns: 1fr;
+  }
+
+  .libHow_grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 22px;
+  }
+
+  .libQuickGrid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .forumMiniGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .libHow_step {
+    grid-template-columns: 1fr;
+    row-gap: 5px;
+  }
+
+  .libHow_step > span {
+    grid-row: auto;
+    margin-bottom: 4px;
+  }
+}
+
+@media (min-width: 860px) {
+  .libHero {
+    padding: 40px 0 46px;
+  }
+
+  .libHero_cards {
+    grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+  }
+
+  .libHeroCard {
+    min-height: 240px;
+    padding: 28px;
+  }
+
+  .forumMiniGrid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  .libGrid--courses {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .libCard--big {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 12px;
+    min-height: 176px;
+  }
+
+  .libCard--big .libCard_arrow {
+    display: none;
+  }
+
+  .libIntro h1 {
+    font-size: clamp(2.4rem, 4.6vw, 3.4rem);
+  }
+}
+
+@media (max-width: 560px) {
+  .libCrumbs {
+    font-size: 11.5px;
+  }
+
+  .libCrumbs_item [aria-current="page"] {
+    max-width: 14ch;
+  }
+
+  .libPaper {
+    flex-wrap: wrap;
+    gap: 10px 12px;
+  }
+
+  .libPaper_body {
+    flex-basis: calc(100% - 58px);
+  }
+
+  .libPaper_cta {
+    width: 100%;
+    justify-content: flex-end;
+    padding-top: 8px;
+    border-top: 1px solid var(--line);
+  }
+
+  .libActions .button {
+    flex: 1;
+    justify-content: center;
+  }
+
+  .pdfShell {
+    height: 68vh;
+    min-height: 320px;
+  }
+}

@@ -106,7 +106,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         return;
       }
       setProfile(null);
-      setProfileError(insertError?.message ?? retry.error ?? "Profile unavailable");
+      setProfileError(insertError?.message ?? retry.error ?? "Profile load nahi hui");
     },
     [fetchProfile]
   );
@@ -127,7 +127,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       } catch (error) {
         setProfile(null);
         setProfileError(
-          error instanceof Error ? error.message : "Profile unavailable"
+          error instanceof Error ? error.message : "Profile load nahi hui"
         );
       } finally {
         if (alive) setLoading(false);
@@ -146,7 +146,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       .catch((error) => {
         if (!alive) return;
         setProfileError(
-          error instanceof Error ? error.message : "Could not reach the session"
+          error instanceof Error ? error.message : "Session tak nahi pahunch paye"
         );
         setLoading(false);
       });
@@ -186,7 +186,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       });
       if (error) {
         return error.message === "Invalid login credentials"
-          ? "Invalid login credentials"
+          ? "Email ya password galat hai"
           : error.message;
       }
       return null;
@@ -210,17 +210,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     async (patch: { display_name?: string; bio?: string }) => {
       const { data } = await supabase.auth.getSession();
       const user = data.session?.user;
-      if (!user) return "Not signed in";
+      if (!user) return "Login nahi ho";
       const update: { display_name?: string; bio?: string } = {};
       if (patch.display_name !== undefined) {
         const name = patch.display_name.trim();
-        if (name.length < 2) return "Display name must be at least 2 characters";
-        if (name.length > 40) return "Display name must be 40 characters or fewer";
+        if (name.length < 2) return "Naam kam se kam 2 characters ka rakho";
+        if (name.length > 40) return "Naam 40 characters se zyada nahi ho sakta";
         update.display_name = name;
       }
       if (patch.bio !== undefined) {
         const bio = patch.bio.trim();
-        if (bio.length > 240) return "Bio must be 240 characters or fewer";
+        if (bio.length > 240) return "Bio 240 characters se zyada nahi ho sakti";
         update.bio = bio;
       }
       if (Object.keys(update).length === 0) return null;

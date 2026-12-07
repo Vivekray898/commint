@@ -26,29 +26,28 @@ export default function ForgotPassword() {
   return (
     <AuthShell>
       <div className="authCard">
-        <span className="authEyebrow">Account help</span>
-        <h1>Reset your password</h1>
+        <span className="authEyebrow">Account mein dikkat?</span>
+        <h1>Password reset karo</h1>
         <p className="authCard_lede">
-          Enter the email address you signed up with and we&apos;ll send a link
-          to set a new password. Google accounts don&apos;t need one.
+          Jis email se sign up kiya tha wo daalo, hum naya password set karne ka
+          link bhejenge. Google wale accounts ko iski zaroorat nahi.
         </p>
 
         {sent ? (
           <>
             <p className="authNotice" role="status">
               <Icon name="check" size={17} />
-              If an account exists for {email.trim()}, the reset link is on its
-              way. Check your spam folder if it hasn&apos;t arrived in a couple
-              of minutes.
+              Agar {email.trim()} ka account hai, to reset link aa raha hai.
+              Do minute mein na aaye to spam folder dekh lo.
             </p>
             <Link to="/login" className="button button--ghost button--lg button--block">
-              Back to sign in
+              Wapas login pe
             </Link>
           </>
         ) : (
           <form className="authForm" onSubmit={submit} noValidate>
             <label className="field">
-              <span className="field_label">Email address</span>
+              <span className="field_label">Email</span>
               <input
                 type="email"
                 autoComplete="email"
@@ -66,13 +65,13 @@ export default function ForgotPassword() {
               className="button button--primary button--lg button--block"
               disabled={busy || !email}
             >
-              {busy ? "Sending…" : "Send reset link"}
+              {busy ? "Bhej rahe hain…" : "Reset link bhejo"}
             </button>
           </form>
         )}
 
         <p className="authSwitch">
-          Remembered it? <Link to="/login">Sign in</Link>
+          Yaad aa gaya? <Link to="/login">Login karo</Link>
         </p>
       </div>
     </AuthShell>

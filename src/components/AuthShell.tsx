@@ -26,7 +26,7 @@ export default function AuthShell({ children }: { children: ReactNode }) {
         <div className="auth_topActions">
           <Link to="/" className="auth_back">
             <Icon name="arrow-left" size={16} />
-            Back to the forum
+            Wapas forum pe
           </Link>
           <ThemeToggle />
         </div>
@@ -36,31 +36,32 @@ export default function AuthShell({ children }: { children: ReactNode }) {
         <section className="auth_story">
           <span className="auth_storyLabel">
             <Icon name="spark" size={16} />
-            The student commons
+            Students ka adda
           </span>
           <h2>
-            The notes you needed
+            Wo notes jo last sem
             <br />
-            last semester.
+            chahiye the.
           </h2>
           <p>
-            Commint is where students trade study material, decode the syllabus,
-            and answer the questions nobody had time for in class. Join with
-            Google — no new password.
+            Commint pe students notes exchange karte hain, syllabus decode karte
+            hain, aur wo questions solve karte hain jo class mein puchne ka time
+            nahi mila. Google se join karo — naya password yaad rakhne ki
+            zaroorat nahi.
           </p>
 
           <ul className="auth_points">
             <li>
               <Icon name="check" size={16} />
-              Save threads and keep your semester organised
+              Threads save karo aur apna semester sorted rakho
             </li>
             <li>
               <Icon name="check" size={16} />
-              Ask anonymously-ish, with a real name and real answers
+              Anonymous-ish pucho, real naam aur real answers ke saath
             </li>
             <li>
               <Icon name="check" size={16} />
-              Free, student-run, and moderated by people who study here
+              Free hai, students chalate hain, aur yahin padhne wale moderate karte hain
             </li>
           </ul>
 
@@ -71,8 +72,8 @@ export default function AuthShell({ children }: { children: ReactNode }) {
               ))}
             </div>
             <p>
-              <strong>1,200+ students</strong> sharing notes and answers this
-              semester.
+              <strong>1,200+ students</strong> is sem notes aur answers share
+              kar rahe hain.
             </p>
           </div>
         </section>
@@ -83,7 +84,7 @@ export default function AuthShell({ children }: { children: ReactNode }) {
       <footer className="auth_footer">
         <span>© 2026 Commint</span>
         <span>
-          <Link to="/guidelines">Guidelines</Link>
+          <Link to="/guidelines">Rules</Link>
           <Link to="/privacy">Privacy</Link>
           <Link to="/contact">Contact</Link>
         </span>

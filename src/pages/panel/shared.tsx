@@ -8,9 +8,9 @@ import { useAuth } from "../../auth/AuthProvider";
 import { ROLE_RANK, type Role } from "../../lib/supabase";
 
 const ROLE_ABILITIES: Record<Role, string> = {
-  user: "Read, reply, save threads, and manage your own posts.",
-  moderator: "All member abilities, plus reports, pinning, locking, and member search.",
-  admin: "Full moderator tools, plus roles, suspensions, the banner, and the audit log.",
+  user: "Padho, reply karo, threads save karo, aur apni posts manage karo.",
+  moderator: "Member ke sab kuch, plus reports, pin, lock, aur member search.",
+  admin: "Moderator ke poore tools, plus roles, suspension, banner, aur audit log.",
 };
 
 export function RoleBadge({ role }: { role: Role }) {
@@ -20,7 +20,15 @@ export function RoleBadge({ role }: { role: Role }) {
 export function StatusBadge({ status }: { status: string }) {
   const tone =
     status === "open" ? "warn" : status === "resolved" ? "ok" : status === "dismissed" ? "muted" : "info";
-  return <span className={`pill pill--${tone}`}>{status}</span>;
+  const label =
+    status === "open"
+      ? "baaki hai"
+      : status === "resolved"
+        ? "solve ho gaya"
+        : status === "dismissed"
+          ? "skip kiya"
+          : status;
+  return <span className={`pill pill--${tone}`}>{label}</span>;
 }
 
 export function EmptyRow({ text }: { text: string }) {
@@ -79,7 +87,7 @@ export function PanelShell({
       <Breadcrumbs
         trail={[
           { label: "Home", to: "/" },
-          { label: "Your space", to: "/panel" },
+          { label: "Mera space", to: "/panel" },
           { label: title, to: pathname },
         ]}
       />
@@ -106,7 +114,7 @@ export function PanelShell({
         </div>
         <div className="panelHero_actions">
           <Link to="/new" className="button button--primary button--sm">
-            <Icon name="plus" size={16} /> New discussion
+            <Icon name="plus" size={16} /> Nayi discussion
           </Link>
           <Link to="/" className="button button--ghost button--sm">
             <Icon name="home" size={16} /> Forum
@@ -116,18 +124,18 @@ export function PanelShell({
 
       <div className="panelLayout">
         <aside className="panelNav">
-          <span className="panelNav_label">Your space</span>
+          <span className="panelNav_label">Mera space</span>
           <Link to="/panel" className={pathname === "/panel" ? "is-active" : ""}>
-            <Icon name="user" size={17} /> Overview
+            <Icon name="user" size={17} /> Ek nazar
           </Link>
           <Link to="/panel#saved">
-            <Icon name="bookmark" size={17} /> Saved
+            <Icon name="bookmark" size={17} /> Save kiye
           </Link>
           <Link to="/panel#replies">
-            <Icon name="reply" size={17} /> My replies
+            <Icon name="reply" size={17} /> Mere replies
           </Link>
           <Link to="/panel#reports">
-            <Icon name="flag" size={17} /> My reports
+            <Icon name="flag" size={17} /> Meri reports
           </Link>
 
           {isMod && (
@@ -137,7 +145,7 @@ export function PanelShell({
                 to="/panel/moderator"
                 className={pathname === "/panel/moderator" ? "is-active" : ""}
               >
-                <Icon name="shield" size={17} /> Moderation queue
+                <Icon name="shield" size={17} /> Moderation ki queue
               </Link>
             </>
           )}
@@ -146,7 +154,7 @@ export function PanelShell({
               to="/panel/admin"
               className={pathname === "/panel/admin" ? "is-active" : ""}
             >
-              <Icon name="settings" size={17} /> Admin settings
+              <Icon name="settings" size={17} /> Admin panel
             </Link>
           )}
 
@@ -155,7 +163,7 @@ export function PanelShell({
               <Icon name="book" size={16} /> Guidelines
             </Link>
             <Link to="/contact">
-              <Icon name="mail" size={16} /> Get help
+              <Icon name="mail" size={16} /> Help chahiye
             </Link>
           </div>
         </aside>

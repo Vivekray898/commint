@@ -34,11 +34,11 @@ export default function ResetPassword() {
   const submit = async (event: FormEvent) => {
     event.preventDefault();
     if (password.length < 8) {
-      setError("Use at least 8 characters.");
+      setError("Kam se kam 8 characters rakho.");
       return;
     }
     if (password !== confirm) {
-      setError("The two passwords don't match.");
+      setError("Dono passwords match nahi kar rahe.");
       return;
     }
     setBusy(true);
@@ -56,43 +56,42 @@ export default function ResetPassword() {
   return (
     <AuthShell>
       <div className="authCard">
-        <span className="authEyebrow">Account help</span>
-        <h1>{done ? "Password updated" : "Choose a new password"}</h1>
+        <span className="authEyebrow">Account mein dikkat?</span>
+        <h1>{done ? "Password update ho gaya" : "Naya password chuno"}</h1>
 
         {expired && !done ? (
           <>
             <p className="authNotice authNotice--warn">
               <Icon name="lock" size={17} />
-              This reset link has expired or was already used. Request a fresh
-              one and try again.
+              Yeh reset link expire ho gaya ya use ho chuka hai. Naya link
+              maango aur phir try karo.
             </p>
             <Link
               to="/password-forget"
               className="button button--primary button--lg button--block"
             >
-              Send a new link
+              Naya link bhejo
             </Link>
           </>
         ) : done ? (
           <p className="authNotice" role="status">
             <Icon name="check" size={17} />
-            You&apos;re signed in with the new password. Taking you to your
-            space…
+            Naye password se login ho gaya. Tumhari space pe le ja rahe hain…
           </p>
         ) : (
           <>
             <p className="authCard_lede">
-              Pick something you haven&apos;t used elsewhere. Eight characters
-              or more.
+              Kuch aisa chuno jo kahin aur use na kiya ho. 8 characters ya
+              zyada.
             </p>
             <form className="authForm" onSubmit={submit} noValidate>
               <label className="field">
-                <span className="field_label">New password</span>
+                <span className="field_label">Naya password</span>
                 <span className="field_password">
                   <input
                     type={show ? "text" : "password"}
                     autoComplete="new-password"
-                    placeholder="At least 8 characters"
+                    placeholder="Kam se kam 8 characters"
                     value={password}
                     onChange={(event) => setPassword(event.target.value)}
                     required
@@ -100,7 +99,7 @@ export default function ResetPassword() {
                   <button
                     type="button"
                     className="field_eye"
-                    aria-label={show ? "Hide password" : "Show password"}
+                    aria-label={show ? "Password chhupao" : "Password dikhao"}
                     onClick={() => setShow((value) => !value)}
                   >
                     <Icon name={show ? "eye" : "lock"} size={18} />
@@ -109,11 +108,11 @@ export default function ResetPassword() {
               </label>
 
               <label className="field">
-                <span className="field_label">Confirm new password</span>
+                <span className="field_label">Naya password dobara</span>
                 <input
                   type={show ? "text" : "password"}
                   autoComplete="new-password"
-                  placeholder="Type it again"
+                  placeholder="Dobara type karo"
                   value={confirm}
                   onChange={(event) => setConfirm(event.target.value)}
                   required
@@ -127,7 +126,7 @@ export default function ResetPassword() {
                 className="button button--primary button--lg button--block"
                 disabled={busy || !password || !confirm}
               >
-                {busy ? "Saving…" : "Save new password"}
+                {busy ? "Save ho raha hai…" : "Naya password save karo"}
               </button>
             </form>
           </>
@@ -135,7 +134,7 @@ export default function ResetPassword() {
 
         {!done && (
           <p className="authSwitch">
-            <Link to="/login">Back to sign in</Link>
+            <Link to="/login">Wapas login pe</Link>
           </p>
         )}
       </div>

@@ -13,9 +13,9 @@ const PAGE_SIZE = 10;
 type SortKey = "recent" | "views" | "replies" | "title";
 
 const SORTS: { key: SortKey; label: string }[] = [
-  { key: "recent", label: "Most recent" },
-  { key: "views", label: "Most viewed" },
-  { key: "replies", label: "Most replies" },
+  { key: "recent", label: "Sabse naya" },
+  { key: "views", label: "Sabse zyada views" },
+  { key: "replies", label: "Sabse zyada replies" },
   { key: "title", label: "Title A–Z" },
 ];
 
@@ -144,10 +144,10 @@ export default function Forum() {
           <span className="emptyState_icon">
             <Icon name="compass" size={28} />
           </span>
-          <h1>That forum doesn&apos;t exist</h1>
-          <p>It may have been renamed or merged into another space.</p>
+          <h1>Yeh forum exist nahi karta</h1>
+          <p>Ho sakta hai rename ho gaya ho ya kisi aur space mein merge ho gaya ho.</p>
           <Link to="/" className="button button--primary">
-            Back to all forums
+            Wapas forums pe jao
           </Link>
         </div>
       </div>
@@ -195,10 +195,10 @@ export default function Forum() {
               <strong>{rows.length}</strong> discussions
             </span>
             <span>
-              <Icon name="activity" size={15} /> Active this week
+              <Icon name="activity" size={15} /> Is hafte active
             </span>
             <span>
-              <Icon name="shield" size={15} /> Moderated by the community team
+              <Icon name="shield" size={15} /> Community team moderate karti hai
             </span>
           </div>
         </div>
@@ -210,17 +210,17 @@ export default function Forum() {
             onClick={() => setFollowing(toggleFollowing(forum.slug))}
           >
             <Icon name="bell" size={17} />
-            {following ? "Following" : "Follow"}
+            {following ? "Follow kar rahe ho" : "Follow karo"}
           </button>
           <Link className="button button--primary" to={`/new?forum=${forum.slug}`}>
             <Icon name="plus" size={18} />
-            New discussion
+            Naya discussion
           </Link>
         </div>
       </header>
 
       <div className="forumToolbar">
-        <div className="segmented" role="tablist" aria-label="Filter discussions">
+        <div className="segmented" role="tablist" aria-label="Discussions filter karo">
           <button
             type="button"
             role="tab"
@@ -228,7 +228,7 @@ export default function Forum() {
             className={filter === "all" ? "is-active" : ""}
             onClick={() => setFilter("all")}
           >
-            All discussions
+            Saari discussions
           </button>
           <button
             type="button"
@@ -237,17 +237,17 @@ export default function Forum() {
             className={filter === "unanswered" ? "is-active" : ""}
             onClick={() => setFilter("unanswered")}
           >
-            Unanswered
+            Jinpe reply nahi
           </button>
         </div>
 
         <label className="sortControl">
           <Icon name="filter" size={16} />
-          <span>Sort</span>
+          <span>Sort karo</span>
           <select
             value={sort}
             onChange={(event) => setSort(event.target.value as SortKey)}
-            aria-label="Sort discussions"
+            aria-label="Discussions sort karo"
           >
             {SORTS.map((option) => (
               <option key={option.key} value={option.key}>
@@ -261,10 +261,10 @@ export default function Forum() {
       <div className="topicList card">
         {visible.length === 0 ? (
           <div className="emptyState emptyState--inline">
-            <h2>No discussions here yet</h2>
-            <p>Be the first to ask a question or share something useful.</p>
+            <h2>Yahan abhi koi discussion nahi hai</h2>
+            <p>Pehla sawaal pucho ya kuch useful share karo.</p>
             <Link className="button button--primary" to={`/new?forum=${forum.slug}`}>
-              Start a discussion
+              Discussion shuru karo
             </Link>
           </div>
         ) : (
@@ -288,20 +288,20 @@ export default function Forum() {
                   <span className="topicRow_topline">
                     {flag?.pinned && (
                       <span className="pill pill--pin">
-                        <Icon name="pin" size={12} /> Pinned
+                        <Icon name="pin" size={12} /> Pin kiya
                       </span>
                     )}
                     {flag?.locked && (
                       <span className="pill pill--muted">
-                        <Icon name="lock" size={12} /> Locked
+                        <Icon name="lock" size={12} /> Lock hai
                       </span>
                     )}
-                    {row.isNew && <span className="pill pill--new">New</span>}
+                    {row.isNew && <span className="pill pill--new">Naya</span>}
                     {row.prefix && <span className="courseTag">{row.prefix}</span>}
                   </span>
                   <strong className="topicRow_title">{row.title}</strong>
                   <span className="topicRow_meta">
-                    Started by {row.author.name} · {row.startedLabel}
+                    {row.author.name} ne shuru kiya · {row.startedLabel}
                   </span>
                 </span>
 
@@ -325,7 +325,7 @@ export default function Forum() {
                     />
                   )}
                   <span>
-                    <small>Last reply</small>
+                    <small>Aakhri reply</small>
                     {row.lastLabel}
                   </span>
                 </span>
@@ -336,17 +336,17 @@ export default function Forum() {
       </div>
 
       {totalPages > 1 && (
-        <nav className="pagination" aria-label="Pagination">
+        <nav className="pagination" aria-label="Pages">
           <button
             type="button"
             className="button button--ghost button--sm"
             disabled={current <= 1}
             onClick={() => setPage(current - 1)}
           >
-            <Icon name="chevron-left" size={16} /> Previous
+            <Icon name="chevron-left" size={16} /> Pichla
           </button>
           <span>
-            Page {current} of {totalPages}
+            Page {current} / {totalPages}
           </span>
           <button
             type="button"
@@ -354,7 +354,7 @@ export default function Forum() {
             disabled={current >= totalPages}
             onClick={() => setPage(current + 1)}
           >
-            Next <Icon name="chevron-right" size={16} />
+            Agla <Icon name="chevron-right" size={16} />
           </button>
         </nav>
       )}

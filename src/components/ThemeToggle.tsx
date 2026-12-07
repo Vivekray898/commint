@@ -26,7 +26,7 @@ export default function ThemeToggle({ className = "" }: { className?: string }) 
     setTheme(next);
   };
 
-  const label = theme === "dark" ? "Switch to light mode" : "Switch to dark mode";
+  const label = theme === "dark" ? "Light mode karo" : "Dark mode karo";
 
   return (
     <button

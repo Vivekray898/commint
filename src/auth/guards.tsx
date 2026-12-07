@@ -11,8 +11,8 @@ function PanelLoading() {
         <div className="emptyState_icon">
           <Icon name="clock" size={24} />
         </div>
-        <h1>One moment…</h1>
-        <p>Checking your session and loading your member profile.</p>
+        <h1>Ek second…</h1>
+        <p>Session check kar rahe hain aur profile load ho rahi hai.</p>
         <div className="skeleton skeleton--title" />
       </div>
     </div>
@@ -27,10 +27,10 @@ function ProfileUnavailable({ message }: { message: string | null }) {
         <div className="emptyState_icon">
           <Icon name="alert" size={24} />
         </div>
-        <h1>We couldn’t load your profile</h1>
+        <h1>Profile load nahi hui</h1>
         <p>
-          You’re signed in, but your member profile didn’t come back. This is
-          usually a brief connection hiccup.
+          Tum logged in ho, par profile wapas nahi aayi. Zyada tar yeh thodi der
+          ka network issue hota hai.
         </p>
         {message && <p className="formError">{message}</p>}
         <div className="emptyState_actions">
@@ -39,17 +39,17 @@ function ProfileUnavailable({ message }: { message: string | null }) {
             className="button button--primary"
             onClick={() => void refreshProfile()}
           >
-            Try again
+            Phir try karo
           </button>
           <button
             type="button"
             className="button button--ghost"
             onClick={() => void signOut()}
           >
-            Sign out
+            Logout
           </button>
           <Link to="/" className="button button--ghost">
-            Back to the forum
+            Wapas forum pe
           </Link>
         </div>
       </div>

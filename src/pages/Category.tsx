@@ -23,10 +23,10 @@ export default function Category() {
           <span className="emptyState_icon">
             <Icon name="compass" size={28} />
           </span>
-          <h1>We couldn&apos;t find that section</h1>
-          <p>The link may be old, or the section may have moved.</p>
+          <h1>Arre, yeh section mila hi nahi</h1>
+          <p>Link purana ho sakta hai, ya section kahin shift ho gaya ho.</p>
           <Link to="/" className="button button--primary">
-            Back to all forums
+            Wapas forums pe jao
           </Link>
         </div>
       </div>
@@ -51,12 +51,13 @@ export default function Category() {
         <div className="pageHero_text">
           <span className="eyebrow">
             <Icon name={CATEGORY_ICON[category.slug] ?? "book"} size={16} />
-            Study space
+            Padhai zone
           </span>
           <h1>{category.name}</h1>
           <p>
-            {category.forums.length} forums to browse, ask, and share in. Pick the
-            closest fit — a moderator can always move a thread later.
+            Yahan {category.forums.length} forums hain — browse karo, pucho aur
+            share karo. Jo sabse close lage woh chuno — mod baad mein thread
+            move kar sakta hai.
           </p>
         </div>
         <div className="pageHero_stats">
@@ -66,7 +67,7 @@ export default function Category() {
           </div>
           <div>
             <strong>{discussionCount}</strong>
-            <span>recent discussions</span>
+            <span>nayi discussions</span>
           </div>
         </div>
       </header>
@@ -105,7 +106,7 @@ export default function Category() {
 
                 {latest && (
                   <Link className="forumCard_latest" to={`/topic/${latest.id}`}>
-                    <span>Latest</span>
+                    <span>Naya</span>
                     <span className="forumCard_latestTitle">{latest.title}</span>
                     <span className="forumCard_latestBy">
                       {lastPoster && (
@@ -124,7 +125,7 @@ export default function Category() {
               <Link
                 to={`/forum/${forum.slug}`}
                 className="forumCard_open"
-                aria-label={`Open ${forum.name}`}
+                aria-label={`${forum.name} kholo`}
               >
                 <Icon name="arrow-right" size={20} />
               </Link>
@@ -136,14 +137,14 @@ export default function Category() {
       <div className="noticeCard">
         <Icon name="help" size={22} />
         <div>
-          <strong>Not sure where your post belongs?</strong>
+          <strong>Samajh nahi aa raha post kahan daalein?</strong>
           <p>
-            Choose the closest forum and mention your course code in the title.
-            Moderators can move a thread without losing the replies.
+            Jo forum sabse close lage woh chuno aur title mein course code likho.
+            Mods thread ko move kar sakte hain, replies safe rahenge.
           </p>
         </div>
         <Link to="/contact" className="button button--ghost">
-          Ask the team
+          Team se pucho
         </Link>
       </div>
 

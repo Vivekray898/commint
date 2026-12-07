@@ -15,88 +15,88 @@ export default function Privacy() {
       <header className="pageHeader">
         <span className="eyebrow">
           <Icon name="shield" size={16} />
-          Plain-language privacy
+          Simple bhasha mein privacy
         </span>
-        <h1>Privacy note</h1>
+        <h1>Privacy</h1>
         <p>
-          What Commint stores, why, and how to get it removed. This is the short
-          version written for students, not lawyers.
+          Commint kya store karta hai, kyun, aur kaise hata sakte ho. Students
+          ke liye likha short version, lawyers ke liye nahi.
         </p>
-        <span className="pageMeta">Last updated: February 2026</span>
+        <span className="pageMeta">Aakhri update: February 2026</span>
       </header>
 
       <section className="card proseCard">
-        <h2>What we store</h2>
+        <h2>Hum kya store karte hain</h2>
         <ul className="proseList">
           <li>
-            <strong>Your Google account basics:</strong> display name, email
-            address, and avatar. Google handles your password — we never see it.
+            <strong>Google account ki basics:</strong> display name, email aur
+            avatar. Password Google handle karta hai — hum use kabhi nahi dekhte.
           </li>
           <li>
-            <strong>What you post:</strong> discussions, replies, reports, and
-            saved threads.
+            <strong>Tum kya post karte ho:</strong> discussions, replies,
+            reports aur saved threads.
           </li>
           <li>
-            <strong>Session cookies:</strong> just enough to keep you signed in.
-            No advertising trackers.
+            <strong>Session cookies:</strong> bas itna ki tum logged in raho.
+            Koi ad tracker nahi.
           </li>
           <li>
-            <strong>Basic access logs:</strong> used only for abuse and security
-            investigations.
+            <strong>Basic access logs:</strong> sirf abuse aur security
+            investigate karne ke liye.
           </li>
         </ul>
       </section>
 
       <section className="card proseCard">
-        <h2>What we don&apos;t collect</h2>
+        <h2>Hum kya collect nahi karte</h2>
         <ul className="proseList">
-          <li>Payment details — the community doesn&apos;t process payments.</li>
+          <li>Payment details — community payments process nahi karti.</li>
           <li>
-            Your contacts, location history, or activity on other sites.
+            Tumhare contacts, location history, ya doosri sites pe activity.
           </li>
           <li>
-            Private messages are not read by moderators. Reports may quote a
-            public post, never a private one.
+            Private messages moderators nahi padhte. Reports mein public post
+            quote ho sakta hai, private kabhi nahi.
           </li>
         </ul>
       </section>
 
       <section className="card proseCard">
-        <h2>Your choices</h2>
+        <h2>Tumhare paas options</h2>
         <ul className="proseList">
           <li>
-            <strong>Edit your profile</strong> from your space at any time.
+            <strong>Profile edit karo</strong> apni space se, kabhi bhi.
           </li>
           <li>
-            <strong>Delete a reply</strong> from the post menu. Deleting leaves
-            no copy in the public forum.
+            <strong>Reply delete karo</strong> post menu se. Delete karne ke baad
+            public forum mein copy nahi rehti.
           </li>
           <li>
-            <strong>Request account deletion</strong> from the contact page.
-            Posts are disassociated within a day.
+            <strong>Account deletion request</strong> contact page se. Posts ek
+            din mein disassociate ho jaate hain.
           </li>
         </ul>
         <div className="proseActions">
           <Link to="/panel" className="button button--primary">
-            Open your space
+            Apni space kholo
           </Link>
           <Link to="/contact" className="button button--ghost">
-            Contact the team
+            Team se baat karo
           </Link>
         </div>
       </section>
 
       <section className="card proseCard">
-        <h2>Sharing and retention</h2>
+        <h2>Sharing aur data kitni der rehta hai</h2>
         <p>
-          We don&apos;t sell data or share it with advertisers. Data is stored
-          with our authentication and database provider, Supabase, and retained
-          while your account is active. Reports and moderation logs are kept for
-          twelve months so repeat behaviour can be reviewed.
+          Hum data bechte nahi ya advertisers ke saath share nahi karte. Data
+          hamare auth aur database provider Supabase ke paas rehta hai, jab tak
+          account active hai. Reports aur moderation logs barah mahine rakhe
+          jaate hain taaki repeat behaviour review ho sake.
         </p>
         <p>
-          If a post contains your personal information, report it with the link
-          and it will be removed while the request is checked — not after.
+          Agar kisi post mein tumhari personal info hai, to link ke saath report
+          karo. Check hone tak post hata di jayegi — baad mein nahi.
         </p>
       </section>
 

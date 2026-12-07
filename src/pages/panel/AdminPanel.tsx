@@ -74,7 +74,7 @@ export default function AdminPanel() {
 
   const changeRole = async (user: MemberRow, role: Role) => {
     if (user.id === actorId && role !== "admin") {
-      return flash("You cannot demote your own admin account");
+      return flash("Apna hi admin account demote nahi kar sakte");
     }
     const { error } = await supabase.from("profiles").update({ role }).eq("id", user.id);
     if (error) return flash(error.message);
@@ -85,12 +85,12 @@ export default function AdminPanel() {
       user.id,
       `${user.display_name}: ${user.role} → ${role}`
     );
-    flash(`${user.display_name} is now ${role}`);
+    flash(`${user.display_name} ab ${role} hai`);
     await load();
   };
 
   const toggleBan = async (user: MemberRow) => {
-    if (user.id === actorId) return flash("You cannot suspend your own account");
+    if (user.id === actorId) return flash("Apna hi account suspend nahi kar sakte");
     const next = !user.banned;
     const { error } = await supabase
       .from("profiles")
@@ -104,14 +104,14 @@ export default function AdminPanel() {
       user.id,
       user.display_name
     );
-    flash(next ? `${user.display_name} suspended` : `${user.display_name} restored`);
+    flash(next ? `${user.display_name} suspend ho gaya` : `${user.display_name} wapas aa gaya`);
     await load();
   };
 
   const saveAnnouncement = async (event: FormEvent) => {
     event.preventDefault();
     const value = announcement.trim();
-    if (!value) return flash("Banner text cannot be empty");
+    if (!value) return flash("Banner text khali nahi ho sakta");
     const { error } = await supabase.from("site_settings").upsert({
       key: "announcement",
       value,
@@ -127,7 +127,7 @@ export default function AdminPanel() {
       value.slice(0, 120)
     );
     setAnnouncementSaved(true);
-    flash("Banner updated — refresh the forum to see it");
+    flash("Banner update ho gaya — dekhne ke liye forum refresh karo");
     window.setTimeout(() => setAnnouncementSaved(false), 2400);
   };
 
@@ -147,8 +147,8 @@ export default function AdminPanel() {
 
   return (
     <PanelShell
-      title="Admin settings"
-      subtitle="Roles, suspensions, the site banner, and the moderation audit trail."
+      title="Admin panel"
+      subtitle="Roles, suspension, site banner, aur moderation ka poora record — sab yahan."
     >
       {notice && <div className="panelNotice">{notice}</div>}
 
@@ -166,40 +166,40 @@ export default function AdminPanel() {
         <div className="card panelStat">
           <Icon name="lock" size={18} />
           <strong>{bannedCount}</strong>
-          <span>suspended</span>
+          <span>suspend kiye</span>
         </div>
         <div className="card panelStat">
           <Icon name="flag" size={18} />
           <strong>{openReports}</strong>
-          <span>{openReports === 1 ? "open report" : "open reports"}</span>
+          <span>{openReports === 1 ? "khuli report" : "khuli reports"}</span>
         </div>
       </div>
 
-      <PanelBox heading="Site banner" note="Shown above the header on every page">
+      <PanelBox heading="Site banner" note="Har page ke header ke upar dikhta hai">
         <form className="bannerForm" onSubmit={saveAnnouncement}>
           <label className="field">
-            <span className="field_label">Announcement text</span>
+            <span className="field_label">Announcement ka text</span>
             <input
               type="text"
               value={announcement}
               maxLength={160}
               onChange={(event) => setAnnouncement(event.target.value)}
-              placeholder="New here? Start with the community guidelines."
+              placeholder="Naye ho? Pehle community guidelines padh lo."
             />
           </label>
           <button type="submit" className="button button--primary">
             {announcementSaved ? (
               <>
-                <Icon name="check" size={16} /> Saved
+                <Icon name="check" size={16} /> Save ho gaya
               </>
             ) : (
-              "Save banner"
+              "Banner save karo"
             )}
           </button>
         </form>
         {announcement && (
           <div className="bannerPreview">
-            <span>Preview</span>
+            <span>Aisa dikhega</span>
             <div>
               <Icon name="spark" size={15} />
               {announcement}
@@ -209,23 +209,23 @@ export default function AdminPanel() {
       </PanelBox>
 
       <PanelBox
-        heading="Members & roles"
-        note={`${filteredUsers.length} shown`}
+        heading="Members aur roles"
+        note={`${filteredUsers.length} dikh rahe`}
         action={
           <div className="panelSearch">
             <Icon name="search" size={16} />
             <input
               type="search"
-              placeholder="Search name or email"
+              placeholder="Naam ya email se dhundo"
               value={userQuery}
               onChange={(event) => setUserQuery(event.target.value)}
-              aria-label="Search users"
+              aria-label="User dhundo"
             />
           </div>
         }
       >
         {filteredUsers.length === 0 ? (
-          <EmptyRow text="No members match that search." />
+          <EmptyRow text="Is search se koi member nahi mila." />
         ) : (
           <ul className="panelList">
             {filteredUsers.map((user) => (
@@ -238,17 +238,17 @@ export default function AdminPanel() {
                 <div className="panelRow_main">
                   <span className="panelRow_title">
                     {user.display_name}
-                    {user.id === actorId && <span className="panelYou">(you)</span>}
+                    {user.id === actorId && <span className="panelYou">(tu)</span>}
                     <RolePill role={user.role} />
-                    {user.banned && <span className="pill pill--danger">Suspended</span>}
+                    {user.banned && <span className="pill pill--danger">Suspend</span>}
                   </span>
                   <div className="panelRow_meta">
-                    {user.email} · joined {new Date(user.created_at).toLocaleDateString()}
+                    {user.email} · yahan {new Date(user.created_at).toLocaleDateString()} se
                   </div>
                 </div>
                 <div className="panelRow_actions">
                   <label className="roleSelect">
-                    <span className="srOnly">Role for {user.display_name}</span>
+                    <span className="srOnly">{user.display_name} ka role</span>
                     <select
                       value={user.role}
                       onChange={(event) => changeRole(user, event.target.value as Role)}
@@ -265,7 +265,7 @@ export default function AdminPanel() {
                     className={`button ${user.banned ? "button--soft" : "button--ghost"} button--sm`}
                     onClick={() => toggleBan(user)}
                   >
-                    {user.banned ? "Restore" : "Suspend"}
+                    {user.banned ? "Wapas lao" : "Suspend karo"}
                   </button>
                 </div>
               </li>
@@ -274,21 +274,21 @@ export default function AdminPanel() {
         )}
       </PanelBox>
 
-      <PanelBox heading="Reports" note={`${reports.length} latest`}>
+      <PanelBox heading="Reports" note={`last ${reports.length}`}>
         {reports.length === 0 ? (
-          <EmptyRow text="No reports filed." />
+          <EmptyRow text="Koi report nahi hai." />
         ) : (
           <ul className="panelList">
             {reports.map((report) => (
               <li className="panelRow" key={report.id}>
                 <div className="panelRow_main">
                   <span className="panelRow_title">
-                    {report.target_type === "topic" ? "Topic" : "Reply"} report
+                    {report.target_type === "topic" ? "Topic" : "Reply"} ki report
                     <StatusBadge status={report.status} />
                   </span>
                   <p className="panelRow_body">{report.reason}</p>
                   <div className="panelRow_meta">
-                    by {report.reporter?.display_name ?? "unknown"} ·{" "}
+                    {report.reporter?.display_name ?? "pata nahi"} ne bheji ·{" "}
                     {new Date(report.created_at).toLocaleString()}
                   </div>
                 </div>
@@ -298,9 +298,9 @@ export default function AdminPanel() {
         )}
       </PanelBox>
 
-      <PanelBox heading="Moderation log" note={`${log.length} latest actions`}>
+      <PanelBox heading="Moderation ka log" note={`pichhle ${log.length} actions`}>
         {log.length === 0 ? (
-          <EmptyRow text="No moderation actions recorded yet." />
+          <EmptyRow text="Abhi tak koi moderation action nahi hua." />
         ) : (
           <ul className="panelList">
             {log.map((entry) => (
@@ -308,7 +308,7 @@ export default function AdminPanel() {
                 <Avatar name={entry.actor?.display_name ?? "?"} color="#4f46e5" size={34} />
                 <div className="panelRow_main">
                   <span className="panelRow_title">
-                    {entry.actor?.display_name ?? "unknown"}
+                    {entry.actor?.display_name ?? "pata nahi"}
                     <span className="logAction">{entry.action.replace(/_/g, " ")}</span>
                   </span>
                   <div className="panelRow_meta">
@@ -324,8 +324,8 @@ export default function AdminPanel() {
       </PanelBox>
 
       <p className="panelFootnote">
-        Every action here is written to the moderation log and enforced by
-        row-level security. Admin access is limited to accounts with the admin role.
+        Yahan ka har action moderation log mein jaata hai aur row-level security se
+        enforce hota hai. Admin access sirf admin role wale accounts ke paas hai.
       </p>
     </PanelShell>
   );

@@ -7,7 +7,7 @@ export function RouteFallback() {
       <span className="brandMark" aria-hidden="true">
         c<span>/</span>
       </span>
-      <span className="bootScreen_text">Loading the commons…</span>
+      <span className="bootScreen_text">Commons load ho raha hai…</span>
     </div>
   );
 }
@@ -23,7 +23,7 @@ export function PageFallback() {
         <span />
       </div>
       <span className="srOnly">
-        <Icon name="clock" size={16} /> Loading page
+        <Icon name="clock" size={16} /> Page load ho raha hai
       </span>
     </div>
   );

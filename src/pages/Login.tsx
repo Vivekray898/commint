@@ -20,7 +20,7 @@ export default function Login() {
     const description =
       hash.get("error_description") ?? query.get("error_description");
     const code = hash.get("error") ?? query.get("error");
-    if (code) setError(description ?? `Google sign-in failed (${code})`);
+    if (code) setError(description ?? `Google login fail hua (${code})`);
   }, []);
 
   if (session && profile) return <Navigate to="/panel" replace />;
@@ -46,22 +46,22 @@ export default function Login() {
   return (
     <AuthShell>
       <div className="authCard">
-        <span className="authEyebrow">Welcome back</span>
-        <h1>Sign in</h1>
+        <span className="authEyebrow">Wapas aa gaye!</span>
+        <h1>Login karo</h1>
         <p className="authCard_lede">
-          Pick up where you left off — saved threads, replies, and your
-          watchlist are waiting.
+          Library kholne ke liye login ki zaroorat nahi. Login sirf forum ke
+          liye hai — saved threads, replies aur watchlist sab wait kar rahe hain.
         </p>
 
-        <GoogleButton label="Continue with Google" busy={busy === "google"} onClick={google} />
+        <GoogleButton label="Google se continue karo" busy={busy === "google"} onClick={google} />
 
         <div className="authDivider">
-          <span>or use your email</span>
+          <span>ya email se login karo</span>
         </div>
 
         <form className="authForm" onSubmit={submit} noValidate>
           <label className="field">
-            <span className="field_label">Email address</span>
+            <span className="field_label">Email</span>
             <input
               type="email"
               autoComplete="username"
@@ -76,14 +76,14 @@ export default function Login() {
             <span className="field_label">
               Password
               <Link to="/password-forget" className="field_link">
-                Forgot?
+                Bhool gaye?
               </Link>
             </span>
             <span className="field_password">
               <input
                 type={showPassword ? "text" : "password"}
                 autoComplete="current-password"
-                placeholder="Your password"
+                placeholder="Apna password"
                 value={password}
                 onChange={(event) => setPassword(event.target.value)}
                 required
@@ -91,7 +91,7 @@ export default function Login() {
               <button
                 type="button"
                 className="field_eye"
-                aria-label={showPassword ? "Hide password" : "Show password"}
+                aria-label={showPassword ? "Password chhupao" : "Password dikhao"}
                 onClick={() => setShowPassword((value) => !value)}
               >
                 <Icon name={showPassword ? "eye" : "lock"} size={18} />
@@ -106,17 +106,17 @@ export default function Login() {
             className="button button--primary button--lg button--block"
             disabled={busy !== null || !identity || !password}
           >
-            {busy === "password" ? "Signing in…" : "Sign in with email"}
+            {busy === "password" ? "Login ho raha hai…" : "Email se login karo"}
           </button>
         </form>
 
         <p className="authSwitch">
-          New here? <Link to="/register">Create your account</Link>
+          Naye ho? <Link to="/register">Account banao</Link>
         </p>
 
         <p className="authFinePrint">
-          By continuing you agree to the <Link to="/guidelines">community guidelines</Link>{" "}
-          and <Link to="/privacy">privacy note</Link>.
+          Aage badhne ka matlab hai ki tum <Link to="/guidelines">community rules</Link>{" "}
+          aur <Link to="/privacy">privacy note</Link> se agree karte ho.
         </p>
       </div>
     </AuthShell>

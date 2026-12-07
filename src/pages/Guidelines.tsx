@@ -6,25 +6,25 @@ import { guidelines } from "../seed";
 const PRINCIPLES = [
   {
     icon: "heart" as const,
-    title: "Assume good faith",
-    body: "People ask questions at different levels. Answer the one in front of you, not the one you wish they'd asked.",
+    title: "Good faith maano",
+    body: "Har koi alag level pe hai. Jo sawal saamne hai uska jawab do, jo tum chahte the wo nahi.",
   },
   {
     icon: "book" as const,
-    title: "Cite what you share",
-    body: "Course, semester, and source. If it's your own summary, say so. If it's from a textbook, stay within fair reference limits.",
+    title: "Jo share karo, source do",
+    body: "Course, semester aur source. Apna summary hai to batao. Textbook se hai to reference limit ke andar raho.",
   },
   {
     icon: "shield" as const,
-    title: "Protect people",
-    body: "No roll numbers, phone numbers, addresses, or screenshots of private chats. Report rather than pile on.",
+    title: "Logon ki privacy bachao",
+    body: "Roll numbers, phone numbers, addresses ya private chats ke screenshots nahi. Report karo, blame game mat karo.",
   },
 ];
 
 export default function Guidelines() {
   const trail = [
     { label: "Home", to: "/" },
-    { label: "Community guidelines", to: "/guidelines" },
+    { label: "Community rules", to: "/guidelines" },
   ];
 
   return (
@@ -34,12 +34,13 @@ export default function Guidelines() {
       <header className="pageHeader">
         <span className="eyebrow">
           <Icon name="book" size={16} />
-          Read before your first post
+          Pehli post se pehle padh lo
         </span>
-        <h1>Community guidelines</h1>
+        <h1>Community rules</h1>
         <p>
-          These are the rules moderators actually use. They&apos;re short on
-          purpose — reports are handled against this page, not a vibe.
+          Yeh wahi rules hain jo moderators actually use karte hain. Chhote
+          rakhe hain — reports isi page ke hisaab se handle hoti hain, mood se
+          nahi.
         </p>
       </header>
 
@@ -56,7 +57,7 @@ export default function Guidelines() {
       </div>
 
       <section className="card proseCard">
-        <h2>The rules</h2>
+        <h2>Rules</h2>
         <ol className="ruleList">
           {guidelines.map((rule, index) => (
             <li key={rule}>
@@ -68,30 +69,30 @@ export default function Guidelines() {
       </section>
 
       <section className="card proseCard">
-        <h2>What happens when a rule is broken</h2>
+        <h2>Rule toote to kya hota hai</h2>
         <div className="enforcement">
           <div>
-            <span className="enforcementStep">First</span>
-            <h3>Moved or edited</h3>
+            <span className="enforcementStep">Pehli baar</span>
+            <h3>Move ya edit</h3>
             <p>
-              The post is moved to the right forum or edited to remove private
-              data, and a note is left in the thread.
+              Post ko sahi forum mein move kiya jaata hai ya private data hata ke
+              edit kiya jaata hai, aur thread mein note chhod diya jaata hai.
             </p>
           </div>
           <div>
-            <span className="enforcementStep">Repeat</span>
-            <h3>Held for review</h3>
+            <span className="enforcementStep">Dobara</span>
+            <h3>Review ke liye hold</h3>
             <p>
-              Uploads and new threads are held for review before they appear.
-              You&apos;ll still be able to read and reply elsewhere.
+              Uploads aur nayi threads dikhne se pehle review ke liye hold hoti
+              hain. Baaki jagah padh aur reply kar sakte ho.
             </p>
           </div>
           <div>
             <span className="enforcementStep">Serious</span>
-            <h3>Suspension</h3>
+            <h3>Suspend</h3>
             <p>
-              Harassment, doxxing, or repeated copyright abuse can suspend an
-              account. Every suspension is logged with a reason.
+              Harassment, doxxing ya repeat copyright abuse account suspend kar
+              sakta hai. Har suspension reason ke saath log hota hai.
             </p>
           </div>
         </div>
@@ -100,14 +101,14 @@ export default function Guidelines() {
       <div className="noticeCard">
         <Icon name="flag" size={22} />
         <div>
-          <strong>See something that breaks these rules?</strong>
+          <strong>Kuch rules tod raha hai?</strong>
           <p>
-            Use the report link on the post. Include the link if you&apos;re
-            writing in — reports with a link are handled within a day.
+            Post ke report link se batao. Likh rahe ho to link daalo — link wali
+            reports ek din mein handle hoti hain.
           </p>
         </div>
         <Link to="/contact" className="button button--ghost">
-          Contact the team
+          Team se baat karo
         </Link>
       </div>
 

@@ -33,7 +33,7 @@ export default function Discover() {
           name: topic.author?.display_name ?? "Member",
           color: "#4f46e5",
           avatarUrl: topic.author?.avatar_url,
-          verb: "started",
+          verb: "ne shuru kiya —",
           target: topic.title,
           targetId: topic.id,
           time: timeAgo(topic.created_at),
@@ -54,7 +54,7 @@ export default function Discover() {
     target: entry.target,
     targetId: entry.targetId,
     time: entry.time,
-    kind: entry.verb.includes("started") || entry.verb.includes("uploaded") ? "topic" : "reply",
+    kind: entry.verb.includes("shuru") || entry.verb.includes("upload") ? "topic" : "reply",
   }));
 
   const entries = [...fresh, ...seeded].filter((entry) =>
@@ -63,7 +63,7 @@ export default function Discover() {
 
   const trail = [
     { label: "Home", to: "/" },
-    { label: "Recent activity", to: "/discover" },
+    { label: "Haal ki activity", to: "/discover" },
   ];
 
   return (
@@ -74,19 +74,19 @@ export default function Discover() {
         <div>
           <span className="eyebrow">
             <Icon name="activity" size={16} />
-            Community pulse
+            Community mein kya chal raha
           </span>
-          <h1>Recent activity</h1>
-          <p>New discussions, fresh replies, and the notes students are sharing.</p>
+          <h1>Haal ki activity</h1>
+          <p>Nayi discussions, fresh replies, aur jo notes students share kar rahe hain.</p>
         </div>
         <span className="liveBadge">
-          <span className="liveBadge_dot" /> Updating live
+          <span className="liveBadge_dot" /> Live update ho raha
         </span>
       </header>
 
       <div className="twoCol">
         <div>
-          <div className="segmented segmented--bar" role="tablist" aria-label="Filter activity">
+          <div className="segmented segmented--bar" role="tablist" aria-label="Activity filter karo">
             <button
               type="button"
               role="tab"
@@ -94,7 +94,7 @@ export default function Discover() {
               className={filter === "all" ? "is-active" : ""}
               onClick={() => setFilter("all")}
             >
-              Everything
+              Sab kuch
             </button>
             <button
               type="button"
@@ -103,7 +103,7 @@ export default function Discover() {
               className={filter === "topic" ? "is-active" : ""}
               onClick={() => setFilter("topic")}
             >
-              New discussions
+              Nayi discussions
             </button>
             <button
               type="button"
@@ -119,10 +119,10 @@ export default function Discover() {
           <div className="card activityFeed">
             {entries.length === 0 ? (
               <div className="emptyState emptyState--inline">
-                <h2>Nothing here yet</h2>
-                <p>Try another filter, or start the next conversation.</p>
+                <h2>Yahan abhi kuch nahi hai</h2>
+                <p>Doosra filter try karo, ya agla conversation shuru karo.</p>
                 <Link to="/new" className="button button--primary">
-                  Start a discussion
+                  Discussion shuru karo
                 </Link>
               </div>
             ) : (
@@ -146,7 +146,7 @@ export default function Discover() {
                   <Link
                     to={`/topic/${entry.targetId}`}
                     className="feedRow_open"
-                    aria-label={`Open ${entry.target}`}
+                    aria-label={`${entry.target} kholo`}
                   >
                     <Icon name="arrow-right" size={17} />
                   </Link>
@@ -158,7 +158,7 @@ export default function Discover() {
 
         <aside className="twoCol_aside">
           <div className="card sideCard">
-            <h2 className="asideTitle">Jump into a space</h2>
+            <h2 className="asideTitle">Kisi space mein ghus jao</h2>
             <ul className="spaceList">
               {categories.map((category) => (
                 <li key={category.slug}>
@@ -174,13 +174,13 @@ export default function Discover() {
           <div className="sideCard sideCard--note">
             <Icon name="spark" size={20} />
             <div>
-              <strong>Your first post</strong>
+              <strong>Tumhari pehli post</strong>
               <p>
-                Introduce yourself, ask a question, or share one thing that
-                helped you this week. That&apos;s how this place stays useful.
+                Apna intro do, koi sawal pucho, ya ek cheez share karo jo is
+                hafte tumhare kaam aayi. Isse hi yeh jagah useful rehti hai.
               </p>
               <Link className="textLink" to="/new">
-                Start a discussion <Icon name="arrow-right" size={15} />
+                Discussion shuru karo <Icon name="arrow-right" size={15} />
               </Link>
             </div>
           </div>

@@ -21,12 +21,13 @@ export default function Staff() {
       <header className="pageHeader">
         <span className="eyebrow">
           <Icon name="shield" size={16} />
-          The people behind the forum
+          Forum ke peeche wale log
         </span>
         <h1>Community team</h1>
         <p>
-          Students and recent graduates who keep the space useful. They can move
-          threads, remove harmful posts, and help when something breaks.
+          Students aur abhi pass-out hue log jo yeh space useful rakhte hain.
+          Threads move kar sakte hain, harmful posts hata sakte hain, aur kuch
+          bigde to help karte hain.
         </p>
       </header>
 
@@ -41,7 +42,7 @@ export default function Staff() {
               </div>
               <span className="staffCard_position">{entry.position}</span>
               <p>{entry.scope}</p>
-              <span className="staffCard_since">Member since {entry.member.since}</span>
+              <span className="staffCard_since">{entry.member.since} se member</span>
             </div>
           </article>
         ))}
@@ -49,23 +50,23 @@ export default function Staff() {
 
       <div className="twoCol twoCol--even">
         <div className="card infoCard">
-          <h2>What moderators do</h2>
+          <h2>Moderators kya karte hain</h2>
           <ul className="tipsList">
-            <li>Move a thread to the right forum without losing replies.</li>
-            <li>Remove personal data and copyrighted files when reported.</li>
-            <li>Lock threads that have run their course.</li>
-            <li>Suspend accounts for repeated harm, with a written reason.</li>
+            <li>Thread ko sahi forum mein move karte hain, replies gumaye bina.</li>
+            <li>Report aaye to personal data aur copyrighted files hata dete hain.</li>
+            <li>Jo thread purani ho jaye use lock kar dete hain.</li>
+            <li>Baar-baar nuksaan karne pe account suspend karte hain, likhe hue reason ke saath.</li>
           </ul>
         </div>
         <div className="card infoCard">
-          <h2>What they don&apos;t do</h2>
+          <h2>Jo ye log nahi karte</h2>
           <ul className="tipsList">
-            <li>Edit your argument because they disagree with it.</li>
-            <li>Read private messages or account credentials.</li>
-            <li>Act on reports without checking the linked post.</li>
+            <li>Tumhari baat se disagree hone pe usse edit nahi karte.</li>
+            <li>Private messages ya account credentials nahi padhte.</li>
+            <li>Linked post check kiye bina report pe action nahi lete.</li>
           </ul>
           <Link to="/contact" className="textLink">
-            Report a concern <Icon name="arrow-right" size={15} />
+            Koi concern report karo <Icon name="arrow-right" size={15} />
           </Link>
         </div>
       </div>

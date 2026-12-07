@@ -6,7 +6,7 @@ export type Crumb = { label: string; to: string };
 /** A single, quiet trail at the top of every page. */
 export default function Breadcrumbs({ trail }: { trail: Crumb[] }) {
   return (
-    <nav className="breadcrumbs" aria-label="Breadcrumb">
+    <nav className="breadcrumbs" aria-label="Page ka path">
       <ol>
         {trail.map((crumb, index) => {
           const last = index === trail.length - 1;
@@ -34,7 +34,7 @@ export function BreadcrumbsBottom({ trail }: { trail: Crumb[] }) {
     <div className="backLink">
       <Link to={parent.to}>
         <Icon name="arrow-left" size={16} />
-        Back to {parent.label}
+        Wapas {parent.label} pe
       </Link>
     </div>
   );

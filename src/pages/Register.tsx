@@ -24,14 +24,14 @@ export default function Register() {
   return (
     <AuthShell>
       <div className="authCard">
-        <span className="authEyebrow">Join in under a minute</span>
-        <h1>Create your account</h1>
+        <span className="authEyebrow">Ek minute mein join karo</span>
+        <h1>Apna account banao</h1>
         <p className="authCard_lede">
-          One click with Google. Your name and photo come along, and there&apos;s
-          no new password to remember.
+          Google se ek click. Naam aur photo khud aa jayegi, naya password yaad
+          rakhne ki tension nahi.
         </p>
 
-        <GoogleButton label="Continue with Google" busy={busy} onClick={google} />
+        <GoogleButton label="Google se continue karo" busy={busy} onClick={google} />
 
         {error && <p className="formError">{error}</p>}
 
@@ -41,8 +41,8 @@ export default function Register() {
               <Icon name="bookmark" size={17} />
             </span>
             <div>
-              <strong>Save what matters</strong>
-              <p>Bookmark notes and threads for the week before exams.</p>
+              <strong>Jo kaam ka hai wo save karo</strong>
+              <p>Exams se pehle notes aur threads bookmark karo.</p>
             </div>
           </li>
           <li>
@@ -50,8 +50,8 @@ export default function Register() {
               <Icon name="reply" size={17} />
             </span>
             <div>
-              <strong>Ask and answer</strong>
-              <p>Post questions, share what worked, and build a reputation.</p>
+              <strong>Pucho aur jawab do</strong>
+              <p>Questions post karo, jo chala share karo, aur reputation banao.</p>
             </div>
           </li>
           <li>
@@ -59,19 +59,19 @@ export default function Register() {
               <Icon name="shield" size={17} />
             </span>
             <div>
-              <strong>Moderated by students</strong>
-              <p>Real people keep the space useful, kind, and on-topic.</p>
+              <strong>Students khud moderate karte hain</strong>
+              <p>Real log space ko useful, kind aur on-topic rakhte hain.</p>
             </div>
           </li>
         </ul>
 
         <p className="authSwitch">
-          Already a member? <Link to="/login">Sign in</Link>
+          Pehle se ho? <Link to="/login">Login karo</Link>
         </p>
 
         <p className="authFinePrint">
-          Email and password sign-up is disabled. By joining you agree to the{" "}
-          <Link to="/guidelines">community guidelines</Link>.
+          Email/password se sign-up band hai. Join karne ka matlab hai ki tum{" "}
+          <Link to="/guidelines">community rules</Link> maante ho.
         </p>
       </div>
     </AuthShell>

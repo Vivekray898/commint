@@ -98,20 +98,20 @@ export default function NewDiscussion() {
   if (!session) {
     return (
       <div className="page page--narrow">
-        <Breadcrumbs trail={[{ label: "Home", to: "/" }, { label: "New discussion", to: "/new" }]} />
+        <Breadcrumbs trail={[{ label: "Home", to: "/" }, { label: "Naya discussion", to: "/new" }]} />
         <div className="signinCard signinCard--page">
           <span className="emptyState_icon">
             <Icon name="pen" size={26} />
           </span>
           <div>
-            <strong>Sign in to start a discussion</strong>
+            <strong>Discussion shuru karne ke liye sign in karo</strong>
             <p>
-              Google takes about ten seconds. Your draft starts right after, and
-              you can save it to your space later.
+              Google se bas 10 second lagenge. Draft turant start ho jayega,
+              aur baad mein apne space mein save kar sakte ho.
             </p>
           </div>
           <Link to="/login" className="button button--primary">
-            Sign in with Google
+            Google se sign in karo
           </Link>
         </div>
       </div>
@@ -123,11 +123,11 @@ export default function NewDiscussion() {
     if (!category) return;
     const cleanTitle = title.trim();
     const cleanBody = body.trim();
-    if (cleanTitle.length < 8) return setError("Give your discussion a clearer title (8+ characters).");
-    if (cleanBody.length < 10) return setError("Add a little context so people can help (10+ characters).");
+    if (cleanTitle.length < 8) return setError("Title thoda clear likho (8+ characters).");
+    if (cleanBody.length < 10) return setError("Thoda context add karo taaki log help kar sakein (10+ characters).");
 
     const forum = forumSlug || category.forums[0]?.slug;
-    if (!forum) return setError("Pick a forum for this discussion.");
+    if (!forum) return setError("Is discussion ke liye forum chuno.");
 
     setBusy(true);
     setError(null);
@@ -145,7 +145,7 @@ export default function NewDiscussion() {
     setBusy(false);
 
     if (failure || !data) {
-      setError(failure?.message ?? "Couldn't publish your discussion. Try again.");
+      setError(failure?.message ?? "Discussion publish nahi hui. Phir try karo.");
       return;
     }
     try {
@@ -167,28 +167,28 @@ export default function NewDiscussion() {
                 { label: initial.forum.name, to: `/forum/${initial.forum.slug}` },
               ]
             : []),
-          { label: "New discussion", to: "/new" },
+          { label: "Naya discussion", to: "/new" },
         ]}
       />
 
       <header className="pageHeader">
         <span className="eyebrow">
           <Icon name="pen" size={16} />
-          Start a discussion
+          Naya discussion shuru karo
         </span>
-        <h1>Ask the commons</h1>
+        <h1>Commons se pucho</h1>
         <p>
-          A good title is a question someone can answer. Add your course code,
-          what you&apos;ve tried, and where you&apos;re stuck.
+          Achha title ek aisa sawaal hona chahiye jiska jawab koi de sake. Course
+          code, tumne kya try kiya, aur kahan atke ho — sab likho.
         </p>
       </header>
 
       {restored && (
         <div className="draftNotice" role="status">
           <Icon name="clock" size={16} />
-          <span>Your unpublished draft was restored.</span>
+          <span>Tumhara draft wapas aa gaya.</span>
           <button type="button" className="draftNotice_reset" onClick={discardDraft}>
-            Start fresh
+            Fresh start karo
           </button>
         </div>
       )}
@@ -237,14 +237,14 @@ export default function NewDiscussion() {
               value={title}
               onChange={(event) => setTitle(event.target.value)}
               maxLength={160}
-              placeholder="e.g. CS204 — how do I normalise this schema to 3NF?"
+              placeholder="jaise CS204 — is schema ko 3NF mein kaise normalise karein?"
               required
             />
           </label>
 
           <label className="field">
             <span className="field_label">
-              What&apos;s going on?
+              Kya chal raha hai?
               <span className="field_count">{body.length}/20000</span>
             </span>
             <textarea
@@ -252,7 +252,7 @@ export default function NewDiscussion() {
               value={body}
               onChange={(event) => setBody(event.target.value)}
               maxLength={20000}
-              placeholder="Share the question, what you've tried, and any relevant notes or screenshots described in words…"
+              placeholder="Sawaal, tumne kya try kiya, aur notes ya screenshots (words mein describe karo) — sab share karo…"
               required
             />
           </label>
@@ -261,16 +261,16 @@ export default function NewDiscussion() {
 
           <div className="composeFooter">
             <span className="composer_hint">
-              Posting as <strong>{profile?.display_name ?? "you"}</strong>. You can
-              edit or delete this later.
+              <strong>{profile?.display_name ?? "you"}</strong> ke naam se post ho
+              raha hai. Baad mein edit ya delete kar sakte ho.
             </span>
             <div className="composeFooter_actions">
               <Link to={initial?.forum ? `/forum/${initial.forum.slug}` : "/"} className="button button--ghost">
-                Cancel
+                Rehne do
               </Link>
               <button type="submit" className="button button--primary" disabled={busy}>
                 <Icon name="send" size={17} />
-                {busy ? "Publishing…" : "Publish discussion"}
+                {busy ? "Post ho raha hai…" : "Discussion post karo"}
               </button>
             </div>
           </div>
@@ -280,23 +280,23 @@ export default function NewDiscussion() {
           <div className="sideCard sideCard--note">
             <Icon name="spark" size={20} />
             <div>
-              <strong>What gets a good answer</strong>
+              <strong>Achha answer kaise milega</strong>
               <ul className="tipsList">
-                <li>Put the course code and topic in the title.</li>
-                <li>Say what you&apos;ve already tried.</li>
-                <li>Link or describe the source, not just &ldquo;the slides&rdquo;.</li>
-                <li>One question per thread — it&apos;s easier to follow.</li>
+                <li>Title mein course code aur topic likho.</li>
+                <li>Jo already try kiya hai woh batao.</li>
+                <li>Source link karo ya describe karo, sirf &ldquo;the slides&rdquo; nahi.</li>
+                <li>Ek thread mein ek sawaal — follow karna easy hota hai.</li>
               </ul>
             </div>
           </div>
           <div className="card sideCard">
-            <h2 className="asideTitle">House rules, short version</h2>
+            <h2 className="asideTitle">Ghar ke rules, chhota version</h2>
             <p className="asideText">
-              Be kind, no personal attacks, no paywalled or pirated material, and
-              no sharing private student information.
+              Kind raho, personal attacks nahi, paywalled ya pirated material
+              nahi, aur private student info share mat karo.
             </p>
             <Link className="textLink" to="/guidelines">
-              Read the full guidelines <Icon name="arrow-right" size={15} />
+              Poori guidelines padho <Icon name="arrow-right" size={15} />
             </Link>
           </div>
         </aside>

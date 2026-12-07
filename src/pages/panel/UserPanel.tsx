@@ -90,7 +90,7 @@ export default function UserPanel() {
         }
         return {
           id: mark.topic_id,
-          title: findTopic(mark.topic_id)?.topic.title ?? "Saved discussion",
+          title: findTopic(mark.topic_id)?.topic.title ?? "Save kiya thread",
           when: new Date(mark.created_at).toLocaleDateString(undefined, {
               day: "numeric",
               month: "short",
@@ -114,12 +114,12 @@ export default function UserPanel() {
       display_name: nameDraft,
       bio: bioDraft,
     });
-    setProfileMsg(failure ?? "Saved");
+    setProfileMsg(failure ?? "Save ho gaya");
     setSavingProfile(false);
   };
 
   const deleteReply = async (id: string) => {
-    if (!window.confirm("Delete this reply? This can't be undone.")) return;
+    if (!window.confirm("Pakka delete karna hai? Wapas nahi aayega.")) return;
     const { error } = await supabase.from("replies").delete().eq("id", id);
     if (!error) setReplies((prev) => prev.filter((reply) => reply.id !== id));
   };
@@ -146,13 +146,13 @@ export default function UserPanel() {
   };
 
   return (
-    <PanelShell title="Your space" subtitle="Profile, saved threads, and your recent activity.">
+    <PanelShell title="Mera space" subtitle="Profile, saved threads, aur teri recent activity.">
       {profile.banned && (
         <div className="panelNotice" role="alert">
           <Icon name="alert" size={18} />
           <span>
-            Your account is suspended. You can still browse and manage your
-            profile, but posting and reporting are disabled.
+            Tumhara account suspend hai. Browse aur profile manage kar sakte ho,
+            par posting aur reporting band hai.
           </span>
         </div>
       )}
@@ -161,21 +161,21 @@ export default function UserPanel() {
         <div className="card panelStat">
           <Icon name="reply" size={18} />
           <strong>{replies.length}</strong>
-          <span>{replies.length === 1 ? "reply" : "replies"}</span>
+          <span>{replies.length === 1 ? "reply diya" : "replies diye"}</span>
         </div>
         <div className="card panelStat">
           <Icon name="bookmark" size={18} />
           <strong>{bookmarks.length}</strong>
-          <span>{bookmarks.length === 1 ? "saved thread" : "saved threads"}</span>
+          <span>{bookmarks.length === 1 ? "thread save kiya" : "threads save kiye"}</span>
         </div>
         <div className="card panelStat">
           <Icon name="flag" size={18} />
           <strong>{reports.length}</strong>
-          <span>{reports.length === 1 ? "report filed" : "reports filed"}</span>
+          <span>{reports.length === 1 ? "report kiya" : "reports kiye"}</span>
         </div>
       </div>
 
-      <PanelBox id="profile" heading="Profile" note="Visible to other members">
+      <PanelBox id="profile" heading="Tera profile" note="Baaki members ko dikhta hai">
         <div className="profileRow">
           {profile.avatar_url ? (
             <img className="avatar avatar--72" src={profile.avatar_url} alt="" />
@@ -186,15 +186,16 @@ export default function UserPanel() {
             <div className="profileName">
               <h3>{profile.display_name}</h3>
               <RoleBadge role={profile.role} />
-              {profile.banned && <span className="pill pill--danger">Suspended</span>}
+              {profile.banned && <span className="pill pill--danger">Suspend</span>}
             </div>
             <span className="profileEmail">{session?.user.email}</span>
             <span className="profileSince">
-              Member since{" "}
+              Member hai{" "}
               {new Date(profile.created_at).toLocaleDateString(undefined, {
                 year: "numeric",
                 month: "long",
-              })}
+              })}{" "}
+              se
             </span>
             {profile.bio && <p className="profileBio">{profile.bio}</p>}
           </div>
@@ -203,7 +204,7 @@ export default function UserPanel() {
         <form className="profileForm" onSubmit={saveProfile}>
           <div className="composeRow">
             <label className="field">
-              <span className="field_label">Display name</span>
+              <span className="field_label">Naam</span>
               <input
                 type="text"
                 value={nameDraft}
@@ -222,7 +223,7 @@ export default function UserPanel() {
                 type="text"
                 value={bioDraft}
                 maxLength={240}
-                placeholder="Course, year, or what you're studying"
+                placeholder="Course, year, ya kya padh rahe ho"
                 onChange={(event) => {
                   setBioDraft(event.target.value);
                   setProfileMsg(null);
@@ -232,15 +233,15 @@ export default function UserPanel() {
           </div>
           <div className="profileForm_actions">
             <button type="submit" className="button button--primary button--sm" disabled={savingProfile}>
-              {savingProfile ? "Saving…" : "Save changes"}
+              {savingProfile ? "Save ho raha…" : "Save karo"}
             </button>
             {profileMsg && (
-              <span className={profileMsg === "Saved" ? "formSuccess" : "formError"}>
+              <span className={profileMsg === "Save ho gaya" ? "formSuccess" : "formError"}>
                 {profileMsg}
               </span>
             )}
             <button type="button" className="button button--ghost button--sm" onClick={signOut}>
-              <Icon name="logout" size={16} /> Sign out
+              <Icon name="logout" size={16} /> Sign out karo
             </button>
           </div>
         </form>
@@ -248,16 +249,16 @@ export default function UserPanel() {
 
       <PanelBox
         id="saved"
-        heading="Saved discussions"
-        note={`${bookmarks.length} saved`}
+        heading="Save kiye threads"
+        note={`${bookmarks.length} save kiye`}
         action={
           <Link to="/" className="textLink">
-            Find more <Icon name="arrow-right" size={15} />
+            Aur dhundo <Icon name="arrow-right" size={15} />
           </Link>
         }
       >
         {savedTopics.length === 0 ? (
-          <EmptyRow text="You haven't saved any discussions yet. Use Save on a thread to keep it here." />
+          <EmptyRow text="Abhi tak koi discussion save nahi ki. Kisi thread pe Save dabao, yahan aa jayega." />
         ) : (
           <ul className="savedList">
             {savedTopics.map((item) => (
@@ -272,7 +273,7 @@ export default function UserPanel() {
                   className="postAction"
                   onClick={() => removeBookmark(item.id)}
                 >
-                  Remove
+                  Hata do
                 </button>
               </li>
             ))}
@@ -282,11 +283,11 @@ export default function UserPanel() {
 
       <PanelBox
         id="replies"
-        heading="My replies"
-        note={`${replies.length} shown`}
+        heading="Mere replies"
+        note={`${replies.length} dikh rahe`}
       >
         {replies.length === 0 ? (
-          <EmptyRow text="You haven't replied to anything yet. Find a thread and add what you know." />
+          <EmptyRow text="Abhi tak kisi pe reply nahi kiya. Koi thread dhundo aur apna gyaan chhodo." />
         ) : (
           <ol className="panelList">
             {replies.map((reply) => (
@@ -308,14 +309,14 @@ export default function UserPanel() {
                           className="button button--primary button--sm"
                           onClick={() => saveReplyEdit(reply.id)}
                         >
-                          Save
+                          Save karo
                         </button>
                         <button
                           type="button"
                           className="button button--ghost button--sm"
                           onClick={() => setEditingReply(null)}
                         >
-                          Cancel
+                          Rehne do
                         </button>
                       </div>
                     </div>
@@ -324,7 +325,7 @@ export default function UserPanel() {
                   )}
                   <div className="panelRow_meta">
                     {new Date(reply.created_at).toLocaleString()}
-                    {reply.hidden && <span className="pill pill--danger">Hidden by moderation</span>}
+                    {reply.hidden && <span className="pill pill--danger">Moderation ne hide kiya</span>}
                   </div>
                 </div>
                 {editingReply !== reply.id && !profile.banned && (
@@ -337,14 +338,14 @@ export default function UserPanel() {
                         setEditBody(reply.body);
                       }}
                     >
-                      <Icon name="edit" size={15} /> Edit
+                      <Icon name="edit" size={15} /> Edit karo
                     </button>
                     <button
                       type="button"
                       className="postAction postAction--danger"
                       onClick={() => deleteReply(reply.id)}
                     >
-                      <Icon name="trash" size={15} /> Delete
+                      <Icon name="trash" size={15} /> Delete karo
                     </button>
                   </div>
                 )}
@@ -354,16 +355,16 @@ export default function UserPanel() {
         )}
       </PanelBox>
 
-      <PanelBox id="reports" heading="My reports" note={`${reports.length} filed`}>
+      <PanelBox id="reports" heading="Meri reports" note={`${reports.length} bheji`}>
         {reports.length === 0 ? (
-          <EmptyRow text="You haven't reported anything. Use Report on a post if something breaks the guidelines." />
+          <EmptyRow text="Abhi tak kuch report nahi kiya. Guidelines tode toh post pe Report dabao." />
         ) : (
           <ol className="panelList">
             {reports.map((report) => (
               <li className="panelRow" key={report.id}>
                 <div className="panelRow_main">
                   <span className="panelRow_title">
-                    {report.target_type === "topic" ? "Topic" : "Reply"} report
+                    {report.target_type === "topic" ? "Topic" : "Reply"} ki report
                   </span>
                   <p className="panelRow_body">{report.reason}</p>
                   <div className="panelRow_meta">

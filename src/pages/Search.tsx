@@ -124,17 +124,17 @@ export default function Search() {
       <header className="searchHeader">
         <span className="eyebrow">
           <Icon name="search" size={16} />
-          Search the commons
+          Commons mein search karo
         </span>
-        <h1>Find the thread that already answers it</h1>
+        <h1>Woh thread dhoondo jisme jawab pehle se ho</h1>
         <form className="searchBar" onSubmit={submit} role="search">
           <Icon name="search" size={20} />
           <input
             type="search"
             name="q"
             defaultValue={q}
-            placeholder="Course code, topic, or a phrase you remember…"
-            aria-label="Search terms"
+            placeholder="Course code, topic, ya koi line jo yaad hai…"
+            aria-label="Search ke liye kya likhna hai"
             ref={(node) => {
               // Focusing on a phone pops the keyboard over the results.
               if (node && window.matchMedia("(min-width: 820px)").matches) {
@@ -143,30 +143,30 @@ export default function Search() {
             }}
           />
           <button type="submit" className="button button--primary">
-            Search
+            Search karo
           </button>
         </form>
         <div className="heroQuick">
-          <span>Try:</span>
+          <span>Try karo:</span>
           <Link to="/search?q=DBMS">DBMS</Link>
-          <Link to="/search?q=exam">Exam prep</Link>
+          <Link to="/search?q=exam">Exam ki taiyari</Link>
           <Link to="/search?q=timetable">Timetable</Link>
-          <Link to="/search?q=scholarship">Scholarships</Link>
+          <Link to="/search?q=scholarship">Scholarship</Link>
         </div>
       </header>
 
       {q === "" ? (
         <div className="searchEmpty">
           <div className="card sideCard">
-            <h2 className="asideTitle">Search tips</h2>
+            <h2 className="asideTitle">Search ke tips</h2>
             <ul className="tipsList">
-              <li>Use the course code, e.g. &ldquo;CS204&rdquo;.</li>
-              <li>Titles and post bodies are both searched.</li>
-              <li>Keep it to a few words for better matches.</li>
+              <li>Course code daalo, jaise &ldquo;CS204&rdquo;.</li>
+              <li>Title aur post dono mein search hota hai.</li>
+              <li>Thode kam words likho to better match milega.</li>
             </ul>
           </div>
           <div className="card sideCard">
-            <h2 className="asideTitle">Browse instead</h2>
+            <h2 className="asideTitle">Ya phir browse karo</h2>
             <ul className="spaceList">
               {categories.map((category) => (
                 <li key={category.slug}>
@@ -184,10 +184,10 @@ export default function Search() {
           <div className="searchResults_head">
             <h2>
               {searching
-                ? "Searching…"
-                : `${results.length} result${results.length === 1 ? "" : "s"} for “${q}”`}
+                ? "Dhoondh rahe hain…"
+                : `${results.length} result${results.length === 1 ? "" : "s"} mile “${q}” ke liye`}
             </h2>
-            <span className="searchResults_scope">Titles and post bodies</span>
+            <span className="searchResults_scope">Title aur post ke andar</span>
           </div>
 
           {!searching && results.length === 0 ? (
@@ -195,17 +195,17 @@ export default function Search() {
               <span className="emptyState_icon">
                 <Icon name="search" size={26} />
               </span>
-              <h2>No matches yet</h2>
+              <h2>Kuch nahi mila abhi</h2>
               <p>
-                Try a shorter phrase, a course code, or browse the forums to see
-                if it&apos;s already been asked.
+                Chhota phrase ya course code try karo, ya forums browse karo —
+                shayad pehle se pucha gaya ho.
               </p>
               <div className="emptyState_actions">
                 <Link to="/" className="button button--ghost">
-                  Browse forums
+                  Forums browse karo
                 </Link>
                 <Link to="/new" className="button button--primary">
-                  Ask it yourself
+                  Khud puch lo
                 </Link>
               </div>
             </div>
@@ -225,7 +225,7 @@ export default function Search() {
                       <Highlight text={hit.title} needle={q} />
                     </strong>
                     <span className="resultRow_meta">
-                      in <span>{hit.forumName}</span> · by {hit.starter} · {hit.time}
+                      <span>{hit.forumName}</span> mein · {hit.starter} · {hit.time}
                     </span>
                   </span>
                   <span className="resultRow_stats">

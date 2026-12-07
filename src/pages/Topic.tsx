@@ -51,7 +51,7 @@ function ReportControl({
   if (state === "done") {
     return (
       <span className="reportDone">
-        <Icon name="check" size={15} /> Reported
+        <Icon name="check" size={15} /> Report ho gaya
       </span>
     );
   }
@@ -59,7 +59,7 @@ function ReportControl({
   if (!open) {
     return (
       <button type="button" className="postAction" onClick={() => setOpen(true)}>
-        <Icon name="flag" size={15} /> Report
+        <Icon name="flag" size={15} /> Report karo
       </button>
     );
   }
@@ -69,7 +69,7 @@ function ReportControl({
       <textarea
         rows={2}
         value={reason}
-        placeholder="What's wrong with this post?"
+        placeholder="Is post mein kya problem hai?"
         onChange={(event) => setReason(event.target.value)}
         autoFocus
       />
@@ -79,16 +79,16 @@ function ReportControl({
           className="button button--primary button--sm"
           disabled={state === "sending" || reason.trim().length < 3}
         >
-          {state === "sending" ? "Sending…" : "Send report"}
+          {state === "sending" ? "Bhej rahe hain…" : "Report bhejo"}
         </button>
         <button
           type="button"
           className="button button--ghost button--sm"
           onClick={() => setOpen(false)}
         >
-          Cancel
+          Rehne do
         </button>
-        {state === "error" && <span className="formError">Couldn&apos;t send report</span>}
+        {state === "error" && <span className="formError">Report send nahi hua</span>}
       </div>
     </form>
   );
@@ -221,10 +221,10 @@ export default function Topic() {
           <span className="emptyState_icon">
             <Icon name="message" size={28} />
           </span>
-          <h1>This discussion isn&apos;t here</h1>
-          <p>It may have been deleted, or the link might be incomplete.</p>
+          <h1>Yeh discussion yahan nahi hai</h1>
+          <p>Ho sakta hai delete ho gayi ho, ya link adhura hai.</p>
           <Link to="/" className="button button--primary">
-            Browse all forums
+            Saare forums dekho
           </Link>
         </div>
       </div>
@@ -327,7 +327,7 @@ export default function Topic() {
   };
 
   const removeReply = async (id: string) => {
-    if (!window.confirm("Delete this reply? This can't be undone.")) return;
+    if (!window.confirm("Yeh reply delete karni hai? Wapas nahi aayegi.")) return;
     const { error } = await supabase.from("replies").delete().eq("id", id);
     if (!error) await loadLive();
   };
@@ -391,19 +391,19 @@ export default function Topic() {
           {prefix && <span className="courseTag">{prefix}</span>}
           {flag?.pinned && (
             <span className="pill pill--pin">
-              <Icon name="pin" size={12} /> Pinned
+              <Icon name="pin" size={12} /> Pin kiya
             </span>
           )}
           {flag?.locked && (
             <span className="pill pill--muted">
-              <Icon name="lock" size={12} /> Locked
+              <Icon name="lock" size={12} /> Lock hai
             </span>
           )}
         </div>
         <h1>{title}</h1>
         <div className="topicHeader_meta">
           <span>
-            Started by <strong>{posts[0]?.name ?? "Member"}</strong>
+            <strong>{posts[0]?.name ?? "Member"}</strong> ne shuru kiya
           </span>
           <span>{posts[0]?.time}</span>
           <span>
@@ -422,11 +422,11 @@ export default function Topic() {
             aria-pressed={saved}
           >
             <Icon name="bookmark" size={16} filled={saved} />
-            {saved ? "Saved" : "Save"}
+            {saved ? "Saved" : "Save karo"}
           </button>
           <button type="button" className="button button--ghost button--sm" onClick={share}>
             <Icon name={copied ? "check" : "link"} size={16} />
-            {copied ? "Link copied" : "Share"}
+            {copied ? "Link copy ho gaya" : "Share karo"}
           </button>
           {session && !profile?.banned && !topicReported && (
             <ReportControl
@@ -466,9 +466,9 @@ export default function Topic() {
                         <span className="post_authorRole">Member</span>
                       )}
                       <span>{post.time}</span>
-                      {db?.hidden && <span className="pill pill--danger">Hidden</span>}
+                      {db?.hidden && <span className="pill pill--danger">Hide kiya</span>}
                       {db && db.updated_at !== db.created_at && !db.hidden && (
-                        <span>edited</span>
+                        <span>edit hua</span>
                       )}
                     </span>
                   </div>
@@ -491,14 +491,14 @@ export default function Topic() {
                           className="button button--primary button--sm"
                           onClick={() => db && saveEdit(db.id)}
                         >
-                          Save changes
+                          Changes save karo
                         </button>
                         <button
                           type="button"
                           className="button button--ghost button--sm"
                           onClick={() => setEditingId(null)}
                         >
-                          Cancel
+                          Rehne do
                         </button>
                       </div>
                     </div>
@@ -511,14 +511,14 @@ export default function Topic() {
                   <span className="post_helpful">
                     <Icon name="heart" size={15} />{" "}
                     {post.likes > 0
-                      ? `${post.likes} found this helpful`
+                      ? `${post.likes} logon ko helpful laga`
                       : number === 1
-                        ? "Add your answer below"
-                        : "Reply to this answer"}
+                        ? "Neeche apna answer likho"
+                        : "Is answer pe reply karo"}
                   </span>
                   <div className="post_actions">
                     <button type="button" className="postAction" onClick={() => quote(post.name)}>
-                      <Icon name="reply" size={15} /> Reply
+                      <Icon name="reply" size={15} /> Reply karo
                     </button>
                     {db && post.mine && (
                       <button
@@ -529,7 +529,7 @@ export default function Topic() {
                           setEditBody(db.body);
                         }}
                       >
-                        <Icon name="edit" size={15} /> Edit
+                        <Icon name="edit" size={15} /> Edit karo
                       </button>
                     )}
                     {db && (post.mine || isMod) && (
@@ -538,7 +538,7 @@ export default function Topic() {
                         className="postAction"
                         onClick={() => removeReply(db.id)}
                       >
-                        <Icon name="trash" size={15} /> Delete
+                        <Icon name="trash" size={15} /> Delete karo
                       </button>
                     )}
                     {db && isMod && (
@@ -548,7 +548,7 @@ export default function Topic() {
                         onClick={() => toggleHidden(db)}
                       >
                         <Icon name={db.hidden ? "eye" : "lock"} size={15} />
-                        {db.hidden ? "Restore" : "Hide"}
+                        {db.hidden ? "Wapas dikhao" : "Hide karo"}
                       </button>
                     )}
                     {session && !profile?.banned && db && (
@@ -568,14 +568,14 @@ export default function Topic() {
             <div className="lockedNotice">
               <Icon name="lock" size={20} />
               <div>
-                <strong>This thread is locked</strong>
+                <strong>Yeh thread locked hai</strong>
                 <p>
-                  A moderator closed it to new replies. If you have something
-                  important to add, contact the community team.
+                  Mod ne naye replies band kar diye hain. Kuch zaroori add karna
+                  hai toh community team se contact karo.
                 </p>
               </div>
               <Link to="/contact" className="button button--ghost button--sm">
-                Contact the team
+                Team se baat karo
               </Link>
             </div>
           ) : session && profile ? (
@@ -583,8 +583,8 @@ export default function Topic() {
               <div className="lockedNotice">
                 <Icon name="alert" size={20} />
                 <div>
-                  <strong>Your account is suspended</strong>
-                  <p>You can read along, but posting is disabled for now.</p>
+                  <strong>Tumhara account suspend ho gaya hai</strong>
+                  <p>Padh sakte ho, but abhi posting band hai.</p>
                 </div>
               </div>
             ) : (
@@ -596,8 +596,8 @@ export default function Topic() {
                     <Avatar name={profile.display_name} color="#4f46e5" size={40} />
                   )}
                   <div>
-                    <strong>Reply as {profile.display_name}</strong>
-                    <span>Keep it useful. Course codes and context help.</span>
+                    <strong>{profile.display_name} ke naam se reply</strong>
+                    <span>Useful rakho. Course code aur context se help milti hai.</span>
                   </div>
                 </div>
                 <textarea
@@ -605,13 +605,13 @@ export default function Topic() {
                   rows={5}
                   value={draft}
                   onChange={(event) => setDraft(event.target.value)}
-                  placeholder="Add a reply, ask a follow-up, or share what worked…"
-                  aria-label="Write a reply"
+                  placeholder="Reply likho, follow-up pucho, ya jo kaam aaya woh share karo…"
+                  aria-label="Reply likho"
                 />
                 {postError && <p className="formError">{postError}</p>}
                 <div className="composer_footer">
                   <span className="composer_hint">
-                    Be kind. No personal attacks, no paywalled links.
+                    Kind raho. Personal attacks nahi, paywalled links nahi.
                   </span>
                   <button
                     type="submit"
@@ -619,7 +619,7 @@ export default function Topic() {
                     disabled={posting || draft.trim().length === 0}
                   >
                     <Icon name="send" size={17} />
-                    {posting ? "Posting…" : "Post reply"}
+                    {posting ? "Post ho raha hai…" : "Reply bhejo"}
                   </button>
                 </div>
               </form>
@@ -627,25 +627,25 @@ export default function Topic() {
           ) : (
             <div className="signinCard">
               <div>
-                <strong>Join the conversation</strong>
-                <p>Sign in with Google to reply, save threads, and get updates.</p>
+                <strong>Conversation join karo</strong>
+                <p>Reply karne, threads save karne aur updates ke liye Google se sign in karo.</p>
               </div>
               <Link to="/login" className="button button--primary">
-                Sign in to reply
+                Reply karne ke liye sign in karo
               </Link>
             </div>
           )}
 
           <div className="threadFooter">
             <Link to={forum ? `/forum/${forum.slug}` : "/"}>
-              <Icon name="arrow-left" size={16} /> Back to {forum?.name ?? "all forums"}
+              <Icon name="arrow-left" size={16} /> Wapas {forum?.name ?? "saare forums"} pe jao
             </Link>
           </div>
         </div>
 
         <aside className="topicAside">
           <div className="card sideCard">
-            <h2 className="asideTitle">Thread details</h2>
+            <h2 className="asideTitle">Thread ki details</h2>
             <dl className="detailList">
               <div>
                 <dt>Replies</dt>
@@ -667,7 +667,7 @@ export default function Topic() {
           </div>
 
           <div className="card sideCard">
-            <h2 className="asideTitle">People in this thread</h2>
+            <h2 className="asideTitle">Is thread ke log</h2>
             <ul className="participantList">
               {participants.slice(0, 6).map((person) => (
                 <li key={person.id}>
@@ -684,7 +684,7 @@ export default function Topic() {
 
           {related.length > 0 && (
             <div className="card sideCard">
-              <h2 className="asideTitle">More in {forum?.name}</h2>
+              <h2 className="asideTitle">{forum?.name} mein aur</h2>
               <ul className="relatedList">
                 {related.map((topic) => (
                   <li key={topic.id}>
@@ -699,10 +699,10 @@ export default function Topic() {
           <div className="sideCard sideCard--note">
             <Icon name="spark" size={20} />
             <div>
-              <strong>Make the next reply count</strong>
+              <strong>Agla reply kaam ka banao</strong>
               <p>
-                Answer the question, add a source, or share what actually helped
-                you. Short &ldquo;thanks&rdquo; posts are fine too.
+                Sawaal ka answer do, source add karo, ya jo actually help kiya
+                woh share karo. Chhota &ldquo;thanks&rdquo; bhi chalega.
               </p>
               <Link className="textLink" to="/guidelines">
                 Community guidelines <Icon name="arrow-right" size={15} />

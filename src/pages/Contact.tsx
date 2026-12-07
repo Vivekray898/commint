@@ -5,27 +5,27 @@ import Icon from "../components/Icon";
 const ROUTES = [
   {
     icon: "flag" as const,
-    title: "Report a post",
-    body: "Fastest route: use the report link under the post. Reports with a link are handled within a day.",
-    action: { label: "How reporting works", to: "/guidelines" },
+    title: "Post report karo",
+    body: "Sabse fast tarika: post ke neeche report link. Link wali reports ek din mein handle hoti hain.",
+    action: { label: "Reporting kaise kaam karti hai", to: "/guidelines" },
   },
   {
     icon: "book" as const,
-    title: "Wrong or missing notes",
-    body: "Start a discussion in the relevant forum, or tell us the course code and what's wrong.",
-    action: { label: "Browse forums", to: "/" },
+    title: "Notes galat ya missing",
+    body: "Relevant forum mein discussion shuru karo, ya course code aur kya galat hai batao.",
+    action: { label: "Forums dekho", to: "/" },
   },
   {
     icon: "shield" as const,
-    title: "Copyright or takedown",
-    body: "Include the work, the exact link, and a contact address. Material comes down while the claim is checked.",
-    action: { label: "Read the policy", to: "/privacy" },
+    title: "Copyright ya takedown",
+    body: "Kaam, exact link aur contact address daalo. Claim check hone tak material hata diya jayega.",
+    action: { label: "Policy padho", to: "/privacy" },
   },
   {
     icon: "user" as const,
     title: "Account access",
-    body: "Sign in first if you can, then write from that account so the request can be matched to your profile.",
-    action: { label: "Sign in", to: "/login" },
+    body: "Ho sake to pehle login karo, phir usi account se likho taaki request profile se match ho sake.",
+    action: { label: "Login karo", to: "/login" },
   },
 ];
 
@@ -42,12 +42,12 @@ export default function Contact() {
       <header className="pageHeader">
         <span className="eyebrow">
           <Icon name="mail" size={16} />
-          We read every message
+          Har message padhte hain
         </span>
-        <h1>Contact & reports</h1>
+        <h1>Contact aur reports</h1>
         <p>
-          Most things are faster in the forum. For anything private, email the
-          team and include the link so it can be checked.
+          Zyada cheezein forum mein jaldi solve ho jaati hain. Private baat ke
+          liye team ko email karo aur link daalo taaki check ho sake.
         </p>
       </header>
 
@@ -71,38 +71,38 @@ export default function Contact() {
           <span className="contactIcon">
             <Icon name="mail" size={20} />
           </span>
-          <h2>Email the team</h2>
+          <h2>Team ko email karo</h2>
           <p>
-            For account, privacy, or safety issues. During term we reply within
-            two working days; exam weeks take longer.
+            Account, privacy ya safety issues ke liye. Term mein do working days
+            ke andar reply karte hain; exam weeks mein thoda zyada time.
           </p>
           <a className="button button--primary" href="mailto:contact@commint.net">
             contact@commint.net
             <Icon name="external" size={16} />
           </a>
           <span className="contactFinePrint">
-            Never send passwords or private student documents by email.
+            Email pe password ya private student documents kabhi mat bhejo.
           </span>
         </div>
 
         <div className="card contactTimes">
-          <h2>Response times</h2>
+          <h2>Reply time</h2>
           <dl className="detailList">
             <div>
-              <dt>Reports with a link</dt>
-              <dd>Same day</dd>
+              <dt>Link wali reports</dt>
+              <dd>Aaj hi</dd>
             </div>
             <div>
               <dt>Copyright claims</dt>
-              <dd>Within 24 hours</dd>
+              <dd>24 ghante mein</dd>
             </div>
             <div>
               <dt>General mail</dt>
               <dd>2 working days</dd>
             </div>
             <div>
-              <dt>Safety escalation</dt>
-              <dd>Immediately</dd>
+              <dt>Safety emergency</dt>
+              <dd>Turant</dd>
             </div>
           </dl>
         </div>

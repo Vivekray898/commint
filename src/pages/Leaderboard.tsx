@@ -21,12 +21,12 @@ export default function Leaderboard() {
       <header className="pageHeader">
         <span className="eyebrow">
           <Icon name="spark" size={16} />
-          This semester
+          Is semester ka
         </span>
-        <h1>Top helpers</h1>
+        <h1>Sabse zyada help karne wale</h1>
         <p>
-          Ranked by notes shared and how often their replies were marked
-          helpful. No prizes — just thanks.
+          Notes share karne aur replies ko helpful mark hone ke hisaab se rank.
+          Koi prize nahi — bas thank you.
         </p>
       </header>
 
@@ -82,14 +82,15 @@ export default function Leaderboard() {
       <div className="noticeCard">
         <Icon name="heart" size={22} />
         <div>
-          <strong>Helpful is earned, not gamed.</strong>
+          <strong>Helpful kama ke milta hai, trick se nahi.</strong>
           <p>
-            Notes count once per course and helpful votes come from other
-            members. Moderators can&apos;t boost their own totals.
+            Notes per course ek hi baar count hote hain aur helpful votes
+            doosre members dete hain. Moderators apna total boost nahi kar
+            sakte.
           </p>
         </div>
         <a href="#browse" className="button button--ghost">
-          Share a note
+          Note share karo
         </a>
       </div>
 

@@ -7,6 +7,8 @@ import { RequireAuth, RequireRole } from "./auth/guards";
 
 // Home is the first paint; every other surface is split out so a guest reading
 // a thread never downloads the composer or the admin panel.
+const Library = lazy(() => import("./pages/Library"));
+const PaperView = lazy(() => import("./pages/PaperView"));
 const Category = lazy(() => import("./pages/Category"));
 const Forum = lazy(() => import("./pages/Forum"));
 const Topic = lazy(() => import("./pages/Topic"));
@@ -33,6 +35,22 @@ const router = createBrowserRouter([
     element: <App />,
     children: [
       { index: true, element: <Home /> },
+      { path: "pyqs", element: <Library mode="pyq" /> },
+      { path: "pyqs/:course", element: <Library mode="pyq" /> },
+      { path: "pyqs/:course/:year", element: <Library mode="pyq" /> },
+      { path: "pyqs/:course/:year/:semester", element: <Library mode="pyq" /> },
+      {
+        path: "pyqs/:course/:year/:semester/:subject",
+        element: <Library mode="pyq" />,
+      },
+      { path: "syllabus", element: <Library mode="syllabus" /> },
+      { path: "syllabus/:course", element: <Library mode="syllabus" /> },
+      { path: "syllabus/:course/:semester", element: <Library mode="syllabus" /> },
+      {
+        path: "syllabus/:course/:semester/:subject",
+        element: <Library mode="syllabus" />,
+      },
+      { path: "paper/:paperId", element: <PaperView /> },
       { path: "category/:slug", element: <Category /> },
       { path: "forum/:slug", element: <Forum /> },
       { path: "topic/:slug", element: <Topic /> },

@@ -10,9 +10,11 @@ import { supabase } from "./lib/supabase";
 import { categories } from "./seed";
 
 const DEFAULT_ANNOUNCEMENT =
-  "New here? Read the community guidelines before your first post.";
+  "Naye ho? Pehle community rules padh lo, phir post karo.";
 
 const secondaryLinks = [
+  { to: "/pyqs", label: "PYQs", icon: "book" as const },
+  { to: "/syllabus", label: "Syllabus", icon: "cap" as const },
   { to: "/leaderboard", label: "Leaderboard", icon: "spark" as const },
   { to: "/staff", label: "Community team", icon: "users" as const },
   { to: "/guidelines", label: "Guidelines", icon: "book" as const },
@@ -137,127 +139,154 @@ export default function App() {
   };
 
   const forumsActive =
-    path === "/" ||
     path.startsWith("/category") ||
     path.startsWith("/forum") ||
     path.startsWith("/topic") ||
     path === "/new";
-  const activityActive = path.startsWith("/discover") || path.startsWith("/search");
   const youActive = path.startsWith("/panel");
   const youTo = session ? "/panel" : "/login";
-  const browseActive = path === "/" && location.hash === "#browse";
+  const isLibrary =
+    path === "/pyqs" ||
+    path.startsWith("/pyqs/") ||
+    path === "/syllabus" ||
+    path.startsWith("/syllabus/") ||
+    path.startsWith("/paper/");
 
   return (
     <div className="app">
       <a className="skipLink" href="#main">
-        Skip to content
+        Seedha content pe jao
       </a>
 
-      {bannerOpen && (
-        <div className="announcement" role="status">
-          <div className="container announcement_inner">
-            <Icon name="spark" size={16} />
-            <span>{announcement}</span>
-            <Link to="/guidelines" className="announcement_link">
-              Read the guidelines
+      {isLibrary ? (
+        <header className="libraryHeader">
+          <div className="container libraryHeader_inner">
+            <Link to="/" className="brand" aria-label="Commint home">
+              <span className="brandMark" aria-hidden="true">
+                c<span>/</span>
+              </span>
+              <span className="brandText">
+                commint<span className="brandDot">.</span>
+              </span>
             </Link>
-            <button
-              type="button"
-              className="announcement_close"
-              aria-label="Dismiss announcement"
-              onClick={() => setBannerOpen(false)}
-            >
-              <Icon name="close" size={16} />
-            </button>
+            <div className="libraryHeader_actions">
+              <ThemeToggle />
+            </div>
           </div>
-        </div>
+        </header>
+      ) : (
+        <>
+          {bannerOpen && (
+            <div className="announcement" role="status">
+              <div className="container announcement_inner">
+                <Icon name="spark" size={16} />
+                <span>{announcement}</span>
+                <Link to="/guidelines" className="announcement_link">
+                  Rules dekho
+                </Link>
+                <button
+                  type="button"
+                  className="announcement_close"
+                  aria-label="Announcement hatao"
+                  onClick={() => setBannerOpen(false)}
+                >
+                  <Icon name="close" size={16} />
+                </button>
+              </div>
+            </div>
+          )}
+
+          <header className="siteHeader">
+            <div className="container headerInner">
+              <Link to="/" className="brand" aria-label="Commint home">
+                <span className="brandMark" aria-hidden="true">
+                  c<span>/</span>
+                </span>
+                <span className="brandText">
+                  commint<span className="brandDot">.</span>
+                </span>
+              </Link>
+
+              <nav className="desktopNav" aria-label="Main menu">
+                <NavLink
+                  to="/pyqs"
+                  className={({ isActive }) => (isActive ? "is-active" : "")}
+                >
+                  PYQs
+                </NavLink>
+                <NavLink
+                  to="/syllabus"
+                  className={({ isActive }) => (isActive ? "is-active" : "")}
+                >
+                  Syllabus
+                </NavLink>
+                <NavLink
+                  to="/#forum"
+                  className={() =>
+                    forumsActive || (path === "/" && location.hash === "#forum")
+                      ? "is-active"
+                      : ""
+                  }
+                >
+                  Forum
+                </NavLink>
+              </nav>
+
+              <div className="headerActions">
+                <form className="headerSearch" onSubmit={submitSearch} role="search">
+                  <Icon name="search" size={17} />
+                  <input
+                    ref={searchRef}
+                    type="search"
+                    value={query}
+                    onChange={(event) => setQuery(event.target.value)}
+                    placeholder="Thread ya topic dhundo"
+                    aria-label="Commint par search karo"
+                  />
+                  <kbd>/</kbd>
+                </form>
+
+                <ThemeToggle className="headerTheme" />
+
+                {session && profile ? (
+                  <UserMenu />
+                ) : (
+                  <div className="guestActions">
+                    <Link to="/login" className="button button--ghost button--sm">
+                      Login
+                    </Link>
+                    <Link to="/register" className="button button--primary button--sm">
+                      Join karo
+                    </Link>
+                  </div>
+                )}
+
+                <button
+                  ref={menuButtonRef}
+                  type="button"
+                  className="iconButton mobileOnly"
+                  aria-label="Menu kholo"
+                  aria-expanded={drawerOpen}
+                  onClick={() => setDrawerOpen(true)}
+                >
+                  <Icon name="menu" size={22} />
+                </button>
+              </div>
+            </div>
+          </header>
+        </>
       )}
 
-      <header className="siteHeader">
-        <div className="container headerInner">
-          <Link to="/" className="brand" aria-label="Commint home">
-            <span className="brandMark" aria-hidden="true">
-              c<span>/</span>
-            </span>
-            <span className="brandText">
-              commint<span className="brandDot">.</span>
-            </span>
-          </Link>
-
-          <nav className="desktopNav" aria-label="Primary">
-            <NavLink to="/" className={() => (forumsActive ? "is-active" : "")} end>
-              Forums
-            </NavLink>
-            <NavLink
-              to="/discover"
-              className={() => (activityActive ? "is-active" : "")}
-            >
-              Activity
-            </NavLink>
-            <NavLink
-              to="/leaderboard"
-              className={({ isActive }) => (isActive ? "is-active" : "")}
-            >
-              Top members
-            </NavLink>
-            <NavLink
-              to="/guidelines"
-              className={({ isActive }) => (isActive ? "is-active" : "")}
-            >
-              Guidelines
-            </NavLink>
-          </nav>
-
-          <div className="headerActions">
-            <form className="headerSearch" onSubmit={submitSearch} role="search">
-              <Icon name="search" size={17} />
-              <input
-                ref={searchRef}
-                type="search"
-                value={query}
-                onChange={(event) => setQuery(event.target.value)}
-                placeholder="Search notes, courses, questions"
-                aria-label="Search the community"
-              />
-              <kbd>/</kbd>
-            </form>
-
-            <ThemeToggle className="headerTheme" />
-
-            {session && profile ? (
-              <UserMenu />
-            ) : (
-              <div className="guestActions">
-                <Link to="/login" className="button button--ghost button--sm">
-                  Log in
-                </Link>
-                <Link to="/register" className="button button--primary button--sm">
-                  Join
-                </Link>
-              </div>
-            )}
-
-            <button
-              ref={menuButtonRef}
-              type="button"
-              className="iconButton mobileOnly"
-              aria-label="Open menu"
-              aria-expanded={drawerOpen}
-              onClick={() => setDrawerOpen(true)}
-            >
-              <Icon name="menu" size={22} />
-            </button>
-          </div>
-        </div>
-      </header>
-
-      <main id="main" className="siteMain">
+      <main id="main" className={isLibrary ? "siteMain siteMain--library" : "siteMain"}>
         <div className="container">
           <Suspense fallback={<PageFallback />}>
             <Outlet />
           </Suspense>
         </div>
       </main>
+
+      {!isLibrary && (
+        <>
 
       <footer className="siteFooter">
         <div className="container footerGrid">
@@ -271,17 +300,17 @@ export default function App() {
               </span>
             </Link>
             <p>
-              A student-run commons for notes, exam prep, and the questions that
-              don&apos;t fit in a lecture hall.
+              Siliguri aur NBU colleges ke students ke liye simple paper
+              library. PYQ aur syllabus, seedha kholo.
             </p>
           </div>
 
           <div className="footerCol">
-            <h2>Explore</h2>
-            <Link to="/">All forums</Link>
-            <Link to="/discover">Recent activity</Link>
-            <Link to="/search">Search</Link>
-            <Link to="/new">Start a discussion</Link>
+            <h2>Library</h2>
+            <Link to="/pyqs">PYQs</Link>
+            <Link to="/syllabus">Syllabus</Link>
+            <Link to="/#forum">Forum</Link>
+            <Link to="/new">Discussion shuru karo</Link>
           </div>
 
           <div className="footerCol">
@@ -293,15 +322,15 @@ export default function App() {
           </div>
 
           <div className="footerCol">
-            <h2>Your account</h2>
-            <Link to={youTo}>{session ? "Your space" : "Log in"}</Link>
+            <h2>Tumhara account</h2>
+            <Link to={youTo}>{session ? "Mera space" : "Login"}</Link>
             <Link to="/privacy">Privacy</Link>
-            <Link to="/contact">Report a problem</Link>
+            <Link to="/contact">Problem batao</Link>
           </div>
         </div>
         <div className="container footerBottom">
-          <span>© 2026 Commint. Built by students, for students.</span>
-          <span className="footerBottom_note">Be kind. Cite your sources.</span>
+          <span>© 2026 Commint. Students ne students ke liye banaya.</span>
+          <span className="footerBottom_note">Padho. Share karo. Cite karo.</span>
         </div>
       </footer>
 
@@ -309,37 +338,35 @@ export default function App() {
         <NavLink
           to="/"
           end
-          className={() =>
-            path === "/" && !browseActive ? "is-active" : ""
-          }
+          className={() => (path === "/" ? "is-active" : "")}
         >
           <Icon name="home" size={21} />
           <span>Home</span>
         </NavLink>
         <NavLink
-          to="/#browse"
-          className={() => (browseActive ? "is-active" : "")}
-        >
-          <Icon name="compass" size={21} />
-          <span>Forums</span>
-        </NavLink>
-        <NavLink
-          to="/search"
+          to="/pyqs"
           className={({ isActive }) => (isActive ? "is-active" : "")}
         >
-          <Icon name="search" size={21} />
-          <span>Search</span>
+          <Icon name="book" size={21} />
+          <span>PYQs</span>
         </NavLink>
         <NavLink
-          to="/discover"
+          to="/syllabus"
           className={({ isActive }) => (isActive ? "is-active" : "")}
         >
-          <Icon name="activity" size={21} />
-          <span>Activity</span>
+          <Icon name="cap" size={21} />
+          <span>Syllabus</span>
+        </NavLink>
+        <NavLink
+          to="/#forum"
+          className={() => (location.hash === "#forum" ? "is-active" : "")}
+        >
+          <Icon name="message" size={21} />
+          <span>Forum</span>
         </NavLink>
         <NavLink to={youTo} className={() => (youActive ? "is-active" : "")}>
           <Icon name="user" size={21} />
-          <span>{session ? "You" : "Log in"}</span>
+          <span>{session ? "You" : "Login"}</span>
         </NavLink>
       </nav>
 
@@ -347,7 +374,7 @@ export default function App() {
         <button
           type="button"
           className="drawer_scrim"
-          aria-label="Close menu"
+          aria-label="Menu band karo"
           tabIndex={drawerOpen ? 0 : -1}
           onClick={() => setDrawerOpen(false)}
         />
@@ -365,7 +392,7 @@ export default function App() {
               ref={drawerCloseRef}
               type="button"
               className="iconButton"
-              aria-label="Close menu"
+              aria-label="Menu band karo"
               onClick={() => setDrawerOpen(false)}
             >
               <Icon name="close" size={22} />
@@ -378,11 +405,11 @@ export default function App() {
               type="search"
               value={query}
               onChange={(event) => setQuery(event.target.value)}
-              placeholder="Search the community"
-              aria-label="Search the community"
+              placeholder="Thread ya topic dhundo"
+              aria-label="Commint par search karo"
             />
             <button type="submit" className="button button--primary button--sm">
-              Go
+              Dhundo
             </button>
           </form>
 
@@ -400,7 +427,7 @@ export default function App() {
                 )}
                 <span>
                   <strong>{profile.display_name}</strong>
-                  <small>Open your space</small>
+                  <small>Mera space kholo</small>
                 </span>
                 <Icon name="arrow-right" size={18} />
               </Link>
@@ -411,23 +438,30 @@ export default function App() {
                   className="button button--ghost"
                   onClick={() => setDrawerOpen(false)}
                 >
-                  Log in
+                  Login
                 </Link>
                 <Link
                   to="/register"
                   className="button button--primary"
                   onClick={() => setDrawerOpen(false)}
                 >
-                  Join with Google
+                  Google se join karo
                 </Link>
               </div>
             )}
           </div>
 
           <nav className="drawer_links" aria-label="Menu">
-            <span className="drawer_label">Browse</span>
-            <Link to="/" onClick={() => setDrawerOpen(false)}>
-              <Icon name="grid" size={18} /> All forums
+            <span className="drawer_label">Seedha paper</span>
+            <Link to="/pyqs" onClick={() => setDrawerOpen(false)}>
+              <Icon name="book" size={18} /> PYQs
+            </Link>
+            <Link to="/syllabus" onClick={() => setDrawerOpen(false)}>
+              <Icon name="cap" size={18} /> Syllabus
+            </Link>
+            <span className="drawer_label">Forum</span>
+            <Link to="/#forum" onClick={() => setDrawerOpen(false)}>
+              <Icon name="grid" size={18} /> Saare forums
             </Link>
             {categories.map((category) => (
               <Link
@@ -439,11 +473,13 @@ export default function App() {
               </Link>
             ))}
             <span className="drawer_label">Community</span>
-            {secondaryLinks.map((item) => (
-              <Link key={item.to} to={item.to} onClick={() => setDrawerOpen(false)}>
-                <Icon name={item.icon} size={18} /> {item.label}
-              </Link>
-            ))}
+            {secondaryLinks
+              .filter((item) => !["/pyqs", "/syllabus"].includes(item.to))
+              .map((item) => (
+                <Link key={item.to} to={item.to} onClick={() => setDrawerOpen(false)}>
+                  <Icon name={item.icon} size={18} /> {item.label}
+                </Link>
+              ))}
           </nav>
 
           <div className="drawer_footer">
@@ -457,6 +493,8 @@ export default function App() {
           </div>
         </aside>
       </div>
+        </>
+      )}
     </div>
   );
 }

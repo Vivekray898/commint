@@ -111,7 +111,7 @@ export default function ModeratorPanel() {
       .eq("id", report.id);
     if (error) return flash(error.message);
     await logAction(actorId, `report_${status}`, report.target_type, report.target_id, report.reason);
-    flash(`Report ${status}`);
+    flash(status === "resolved" ? "Report solve ho gayi" : "Report skip kar di");
     await load();
   };
 
@@ -123,16 +123,16 @@ export default function ModeratorPanel() {
       .eq("id", reply.id);
     if (error) return flash(error.message);
     await logAction(actorId, next ? "reply_hide" : "reply_unhide", "reply", reply.id);
-    flash(next ? "Reply hidden" : "Reply restored");
+    flash(next ? "Reply hide ho gaya" : "Reply wapas aa gaya");
     await load();
   };
 
   const deleteReply = async (reply: Reply) => {
-    if (!window.confirm("Delete this reply permanently?")) return;
+    if (!window.confirm("Pakka delete karna hai? Wapas nahi aayega.")) return;
     const { error } = await supabase.from("replies").delete().eq("id", reply.id);
     if (error) return flash(error.message);
     await logAction(actorId, "reply_delete", "reply", reply.id, reply.body.slice(0, 120));
-    flash("Reply deleted");
+    flash("Reply delete ho gaya");
     await load();
   };
 
@@ -160,7 +160,15 @@ export default function ModeratorPanel() {
       topicId
     );
     setFlags((prev) => ({ ...prev, [topicId]: next }));
-    flash(patch.pinned !== undefined ? (patch.pinned ? "Topic pinned" : "Topic unpinned") : patch.locked ? "Topic locked" : "Topic unlocked");
+    flash(
+      patch.pinned !== undefined
+        ? patch.pinned
+          ? "Topic pin ho gaya"
+          : "Topic unpin ho gaya"
+        : patch.locked
+          ? "Topic lock ho gaya"
+          : "Topic unlock ho gaya"
+    );
   };
 
   const filteredMembers = useMemo(() => {
@@ -190,35 +198,35 @@ export default function ModeratorPanel() {
 
   return (
     <PanelShell
-      title="Moderator Panel"
-      subtitle="Reports, community replies, topic flags, and member lookup."
+      title="Moderator panel"
+      subtitle="Reports, community replies, topic flags, aur member lookup — sab yahan."
     >
       {notice && <div className="panelNotice">{notice}</div>}
 
-      <PanelBox heading="Queue" note="live counts">
+      <PanelBox heading="Queue" note="live count">
         <div className="panelStats">
           <div className="panelStat">
             <strong>{openCount}</strong>
-            <span>{openCount === 1 ? "open report" : "open reports"}</span>
+            <span>{openCount === 1 ? "report baaki" : "reports baaki"}</span>
           </div>
           <div className="panelStat">
             <strong>{replies.length}</strong>
-            <span>{replies.length === 1 ? "recent reply" : "recent replies"}</span>
+            <span>{replies.length === 1 ? "naya reply" : "naye replies"}</span>
           </div>
           <div className="panelStat">
             <strong>{replies.filter((r) => r.hidden).length}</strong>
-            <span>hidden in view</span>
+            <span>hide kiye replies</span>
           </div>
           <div className="panelStat">
             <strong>{members.length}</strong>
-            <span>{members.length === 1 ? "member loaded" : "members loaded"}</span>
+            <span>{members.length === 1 ? "member mila" : "members mile"}</span>
           </div>
         </div>
       </PanelBox>
 
-      <PanelBox heading="Reports" note={`${reports.length} latest`}>
+      <PanelBox heading="Reports" note={`last ${reports.length}`}>
         {reports.length === 0 ? (
-          <EmptyRow text="No reports — the queue is clear." />
+          <EmptyRow text="Koi report nahi hai — sab clear hai." />
         ) : (
           <ol className="panelList">
             {reports.map((report) => (
@@ -231,13 +239,13 @@ export default function ModeratorPanel() {
                       </Link>
                     ) : (
                       <Link to={`/topic/${report.target_id}`}>
-                        Reply on {topicLabel(report.target_id)}
+                        {topicLabel(report.target_id)} pe reply
                       </Link>
                     )}
                   </span>
                   <p className="panelRow_body">“{report.reason}”</p>
                   <div className="panelRow_meta">
-                    by {report.reporter?.display_name ?? "unknown"} ·{" "}
+                    {report.reporter?.display_name ?? "pata nahi"} ne bheji ·{" "}
                     {new Date(report.created_at).toLocaleString()}
                   </div>
                 </div>
@@ -250,14 +258,14 @@ export default function ModeratorPanel() {
                         className="button button--primary button--sm"
                         onClick={() => resolveReport(report, "resolved")}
                       >
-                        Resolve
+                        Solve karo
                       </button>
                       <button
                         type="button"
                         className="button button--ghost button--sm"
                         onClick={() => resolveReport(report, "dismissed")}
                       >
-                        Dismiss
+                        Skip karo
                       </button>
                     </>
                   )}
@@ -268,9 +276,9 @@ export default function ModeratorPanel() {
         )}
       </PanelBox>
 
-      <PanelBox heading="Replies" note="hide, restore, delete">
+      <PanelBox heading="Replies" note="hide, wapas lao, delete">
         {visibleReplies.length === 0 ? (
-          <EmptyRow text="No community replies yet." />
+          <EmptyRow text="Abhi tak koi community reply nahi hai." />
         ) : (
           <ol className="panelList">
             {visibleReplies.map((reply) => (
@@ -288,11 +296,11 @@ export default function ModeratorPanel() {
                     <Link to={`/topic/${reply.topic_id}`}>
                       {topicLabel(reply.topic_id)}
                     </Link>
-                    {reply.hidden && <span className="pill pill--warn">hidden</span>}
+                    {reply.hidden && <span className="pill pill--warn">hide hai</span>}
                   </span>
                   <p className="panelRow_body">{reply.body}</p>
                   <div className="panelRow_meta">
-                    {reply.author?.display_name ?? "unknown"} ·{" "}
+                    {reply.author?.display_name ?? "pata nahi"} ·{" "}
                     {new Date(reply.created_at).toLocaleString()}
                   </div>
                 </div>
@@ -302,14 +310,14 @@ export default function ModeratorPanel() {
                     className="postAction"
                     onClick={() => toggleHidden(reply)}
                   >
-                    {reply.hidden ? "Unhide" : "Hide"}
+                    {reply.hidden ? "Wapas dikhao" : "Hide karo"}
                   </button>
                   <button
                     type="button"
                     className="postAction postAction--danger"
                     onClick={() => deleteReply(reply)}
                   >
-                    Delete
+                    Delete karo
                   </button>
                 </div>
               </li>
@@ -318,14 +326,14 @@ export default function ModeratorPanel() {
         )}
       </PanelBox>
 
-      <PanelBox heading="Topics" note="pin / lock — 12 shown">
+      <PanelBox heading="Topics" note="pin / lock — 12 dikh rahe">
         <input
           type="search"
           className="panelSearch"
-          placeholder="Search topics by title, id, or forum…"
+          placeholder="Title, id ya forum se topic dhundo…"
           value={topicQuery}
           onChange={(e) => setTopicQuery(e.target.value)}
-          aria-label="Search topics"
+          aria-label="Topic dhundo"
         />
         <ol className="panelList">
           {filteredTopics.map(({ topic, forumName }) => {
@@ -337,11 +345,11 @@ export default function ModeratorPanel() {
                     <Link to={`/topic/${topic.id}`}>{topic.title}</Link>
                     {flag?.pinned && (
                       <span className="pill pill--pin">
-                        pinned
+                        pin kiya
                       </span>
                     )}
                     {flag?.locked && (
-                      <span className="pill pill--danger">locked</span>
+                      <span className="pill pill--danger">lock kiya</span>
                     )}
                   </span>
                   <div className="panelRow_meta">{forumName}</div>
@@ -352,14 +360,14 @@ export default function ModeratorPanel() {
                     className={`button ${flag?.pinned ? "button--primary" : "button--ghost"} button--sm`}
                     onClick={() => setFlag(topic.id, { pinned: !flag?.pinned })}
                   >
-                    {flag?.pinned ? "Unpin" : "Pin"}
+                    {flag?.pinned ? "Unpin karo" : "Pin karo"}
                   </button>
                   <button
                     type="button"
                     className={`button ${flag?.locked ? "button--primary" : "button--ghost"} button--sm`}
                     onClick={() => setFlag(topic.id, { locked: !flag?.locked })}
                   >
-                    {flag?.locked ? "Unlock" : "Lock"}
+                    {flag?.locked ? "Unlock karo" : "Lock karo"}
                   </button>
                 </div>
               </li>
@@ -368,18 +376,18 @@ export default function ModeratorPanel() {
         </ol>
       </PanelBox>
 
-      <PanelBox heading="Members" note={`${filteredMembers.length} shown`}>
+      <PanelBox heading="Members" note={`${filteredMembers.length} dikh rahe`}>
         <input
           type="search"
           className="panelSearch"
-          placeholder="Search members by name or email…"
+          placeholder="Naam ya email se member dhundo…"
           value={memberQuery}
           onChange={(e) => setMemberQuery(e.target.value)}
-          aria-label="Search members"
+          aria-label="Member dhundo"
         />
         <ol className="panelList">
           {filteredMembers.length === 0 ? (
-            <EmptyRow text="No members match." />
+            <EmptyRow text="Koi member match nahi hua." />
           ) : (
             filteredMembers.map((member) => (
               <li className="panelRow" key={member.id}>
@@ -391,15 +399,14 @@ export default function ModeratorPanel() {
                 <div className="panelRow_main">
                   <span className="panelRow_title">{member.display_name}</span>
                   <div className="panelRow_meta">
-                    {member.email} · joined{" "}
-                    {new Date(member.created_at).toLocaleDateString()}
+                    {member.email} · {new Date(member.created_at).toLocaleDateString()} se yahan
                   </div>
                 </div>
                 <div className="panelRow_actions">
                   <span className="pill pill--role">
                     {member.role}
                   </span>
-                  {member.banned && <span className="pill pill--danger">banned</span>}
+                  {member.banned && <span className="pill pill--danger">ban hai</span>}
                 </div>
               </li>
             ))
@@ -408,7 +415,8 @@ export default function ModeratorPanel() {
       </PanelBox>
 
       <p className="panelFootnote" style={{ fontSize: 12, marginTop: 4 }}>
-        Signed in as {profile?.display_name} — every action is written to the moderation log and enforced by row-level security.
+        {profile?.display_name} ke roop mein logged in — har action moderation log mein
+        jaata hai aur row-level security se enforce hota hai.
       </p>
     </PanelShell>
   );
