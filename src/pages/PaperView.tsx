@@ -1,28 +1,30 @@
+import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import Icon from "../components/Icon";
+import { useAuth } from "../auth/AuthProvider";
 import {
-  findPaper,
   isPlaceholder,
+  kindLabel,
+  loadPaper,
+  loadSavedIds,
+  savePaper,
+  signedPaperUrl,
+  statusLabel,
+  subjectPath,
   semesterLabel,
+  unsavePaper,
   type Paper,
-  type SyllabusDoc,
-} from "../data/pyqs";
+} from "../lib/papers";
 
-function Paths({ paper }: { paper: Paper | SyllabusDoc }) {
-  const isPyq = "year" in paper;
+function Paths({ paper }: { paper: Paper }) {
+  const isPyq = paper.kind === "pyq";
   const root = isPyq ? "/pyqs" : "/syllabus";
-  const subjectTo = isPyq
-    ? `/pyqs/${paper.course.toLowerCase()}/${paper.year}/sem-${paper.semester}/${encodeURIComponent(
-        paper.subject
-      )}`
-    : `/syllabus/${paper.course.toLowerCase()}/sem-${paper.semester}/${encodeURIComponent(
-        paper.subject
-      )}`;
+  const subjectTo = subjectPath(paper);
   const crumb = [
     { label: "Home", to: "/" },
     { label: isPyq ? "PYQs" : "Syllabus", to: root },
     { label: paper.course, to: `${root}/${paper.course.toLowerCase()}` },
-    ...(isPyq
+    ...(isPyq && paper.year
       ? [
           {
             label: String(paper.year),
@@ -45,7 +47,97 @@ function Paths({ paper }: { paper: Paper | SyllabusDoc }) {
 /** File papers yahin khulte hain — built-in PDF viewer + download. */
 export default function PaperView() {
   const { paperId } = useParams<{ paperId: string }>();
-  const paper = findPaper(paperId);
+  const { session } = useAuth();
+  const [paper, setPaper] = useState<Paper | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [fileUrl, setFileUrl] = useState<string | null>(null);
+  const [fileError, setFileError] = useState<string | null>(null);
+  const [saved, setSaved] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [saveError, setSaveError] = useState<string | null>(null);
+
+  useEffect(() => {
+    let alive = true;
+    setLoading(true);
+    setLoadError(null);
+    setPaper(null);
+    setFileUrl(null);
+    setFileError(null);
+
+    (async () => {
+      try {
+        const row = await loadPaper(paperId ?? "");
+        if (!alive) return;
+        setPaper(row);
+        if (!row) {
+          setLoading(false);
+          return;
+        }
+        if (row.type === "file" && row.storage_path) {
+          try {
+            const url = await signedPaperUrl(row.storage_path);
+            if (alive) setFileUrl(url);
+          } catch (error) {
+            if (alive) {
+              setFileError(
+                error instanceof Error ? error.message : "PDF link nahi bana"
+              );
+            }
+          }
+        }
+        if (alive) setLoading(false);
+      } catch (error) {
+        if (!alive) return;
+        setLoadError(
+          error instanceof Error ? error.message : "Paper load nahi hua"
+        );
+        setLoading(false);
+      }
+    })();
+
+    return () => {
+      alive = false;
+    };
+  }, [paperId]);
+
+  useEffect(() => {
+    if (!session?.user.id || !paper || paper.status !== "published") return;
+    loadSavedIds(session.user.id).then((ids) => setSaved(ids.has(paper.id)));
+  }, [session?.user.id, paper]);
+
+  if (loading) {
+    return (
+      <div className="libPage" aria-busy="true">
+        <div className="libLoading">
+          <span className="libEmpty_icon">
+            <Icon name="book" size={26} />
+          </span>
+          <h1>Paper khul raha hai…</h1>
+          <p>PDF ready kar rahe hain.</p>
+          <span className="skeleton skeleton--title" />
+          <span className="skeleton" />
+        </div>
+      </div>
+    );
+  }
+
+  if (loadError) {
+    return (
+      <div className="libPage">
+        <div className="libEmpty">
+          <span className="libEmpty_icon">
+            <Icon name="alert" size={30} />
+          </span>
+          <h1>Paper load nahi hua</h1>
+          <p>{loadError}</p>
+          <Link to="/pyqs" className="button button--primary">
+            PYQs kholo
+          </Link>
+        </div>
+      </div>
+    );
+  }
 
   if (!paper) {
     return (
@@ -66,7 +158,29 @@ export default function PaperView() {
 
   const { subjectTo, crumb } = Paths({ paper });
   const isDrive = paper.type === "drive";
-  const isSyllabus = !("year" in paper);
+  const isSyllabus = paper.kind === "syllabus";
+
+  async function toggleSaved() {
+    const target = paper;
+    if (!target || !session?.user.id || saving) return;
+    setSaving(true);
+    setSaveError(null);
+    try {
+      if (saved) {
+        await unsavePaper(session.user.id, target.id);
+        setSaved(false);
+      } else {
+        await savePaper(session.user.id, target.id);
+        setSaved(true);
+      }
+    } catch (error) {
+      setSaveError(
+        error instanceof Error ? error.message : "Save nahi ho paya"
+      );
+    } finally {
+      setSaving(false);
+    }
+  }
 
   return (
     <div className="libPage">
@@ -102,18 +216,40 @@ export default function PaperView() {
           <Icon name={isDrive ? "external" : "book"} size={16} />
           {paper.course} · {semesterLabel(paper.semester)} · {paper.subject}
         </span>
-        <h1>{paper.paperTitle}</h1>
+        <h1>{paper.title}</h1>
         <div className="libTagRow">
           <span className="libTag">{isDrive ? "Google Drive" : "PDF"}</span>
-          {isPlaceholder(paper.url) && (
+          <span className="libTag">{kindLabel(paper.kind)}</span>
+          {paper.status !== "published" && (
+            <span className="libTag libTag--warn">{statusLabel(paper.status)}</span>
+          )}
+          {isPlaceholder(paper.drive_url) && (
             <span className="libTag libTag--warn">PLACEHOLDER link</span>
           )}
+          {session && paper.status === "published" && (
+            <button
+              type="button"
+              className={`button button--ghost button--sm libSaveBtn${
+                saved ? " is-saved" : ""
+              }`}
+              onClick={toggleSaved}
+              aria-pressed={saved}
+              disabled={saving}
+            >
+              <Icon name="bookmark" size={16} />
+              {saving ? "Ruk jao…" : saved ? "Saved hai" : "Save karo"}
+            </button>
+          )}
         </div>
+        {saveError && <p className="libHint">{saveError}</p>}
+        {paper.status === "pending" && (
+          <p className="libHint">Yeh paper abhi review mein hai.</p>
+        )}
       </header>
 
       {isDrive ? (
         <div className="libOpen">
-          {isPlaceholder(paper.url) ? (
+          {isPlaceholder(paper.drive_url) || !paper.drive_url ? (
             <>
               <p>
                 Is {isSyllabus ? "syllabus" : "paper"} ka real Drive link abhi
@@ -128,9 +264,12 @@ export default function PaperView() {
             </>
           ) : (
             <>
-              <p>Yeh {isSyllabus ? "syllabus" : "paper"} Google Drive par hai. Naye tab mein khulega.</p>
+              <p>
+                Yeh {isSyllabus ? "syllabus" : "paper"} Google Drive par hai.
+                Naye tab mein khulega.
+              </p>
               <a
-                href={paper.url}
+                href={paper.drive_url}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="button button--primary button--lg"
@@ -141,19 +280,26 @@ export default function PaperView() {
             </>
           )}
         </div>
-      ) : (
+      ) : fileError ? (
+        <div className="libEmpty">
+          <span className="libEmpty_icon">
+            <Icon name="alert" size={30} />
+          </span>
+          <h2>PDF nahi khuli</h2>
+          <p>{fileError}</p>
+          <Link to={subjectTo} className="button button--primary">
+            Wapas subject pe jao
+          </Link>
+        </div>
+      ) : fileUrl ? (
         <>
           <div className="pdfActions">
-            <a
-              href={paper.url}
-              download
-              className="button button--primary"
-            >
+            <a href={fileUrl} download={paper.title} className="button button--primary">
               Download karo
               <Icon name="arrow-right" size={17} />
             </a>
             <a
-              href={paper.url}
+              href={fileUrl}
               target="_blank"
               rel="noopener noreferrer"
               className="button button--ghost"
@@ -163,16 +309,17 @@ export default function PaperView() {
             </a>
           </div>
           <div className="pdfShell">
-            <iframe
-              src={paper.url}
-              title={paper.paperTitle}
-              className="pdfFrame"
-            />
+            <iframe src={fileUrl} title={paper.title} className="pdfFrame" />
           </div>
           <p className="libHint">
             PDF nahi dikh raha? Upar &ldquo;Naye tab mein kholo&rdquo; pe tap karo.
           </p>
         </>
+      ) : (
+        <div className="libLoading">
+          <h2>PDF ready ho rahi hai…</h2>
+          <span className="skeleton" />
+        </div>
       )}
     </div>
   );

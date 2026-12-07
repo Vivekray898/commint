@@ -1,384 +1,246 @@
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
+import Icon from "../../components/Icon";
 import { useAuth } from "../../auth/AuthProvider";
 import {
-  supabase,
-  type Bookmark,
-  type Reply,
-  type Report,
-} from "../../lib/supabase";
-import { findTopic } from "../../seed";
-import Avatar from "../../components/Avatar";
-import Icon from "../../components/Icon";
-import { PanelShell, PanelBox, EmptyRow, RoleBadge, StatusBadge } from "./shared";
-
-type SavedTopic = { id: string; title: string; when: string };
+  loadMySubmissions,
+  loadRejectionReasons,
+  loadSavedPapers,
+  semesterLabel,
+  unsavePaper,
+  type Paper,
+  type SavedPaper,
+} from "../../lib/papers";
+import {
+  PanelError,
+  PanelIntro,
+  PanelLoading,
+  PanelPage,
+  PanelStat,
+  StatusPill,
+} from "./paperUi";
 
 export default function UserPanel() {
-  const { session, profile, signOut, updateProfile } = useAuth();
-  const [nameDraft, setNameDraft] = useState("");
-  const [bioDraft, setBioDraft] = useState("");
-  const [profileMsg, setProfileMsg] = useState<string | null>(null);
-  const [savingProfile, setSavingProfile] = useState(false);
-  const [replies, setReplies] = useState<Reply[]>([]);
-  const [reports, setReports] = useState<Report[]>([]);
-  const [bookmarks, setBookmarks] = useState<Bookmark[]>([]);
-  const [savedTopics, setSavedTopics] = useState<SavedTopic[]>([]);
-  const [editingReply, setEditingReply] = useState<string | null>(null);
-  const [editBody, setEditBody] = useState("");
+  const { session, profile, signOut } = useAuth();
+  const [saved, setSaved] = useState<SavedPaper[] | null>(null);
+  const [mine, setMine] = useState<Paper[] | null>(null);
+  const [reasons, setReasons] = useState<Record<string, string>>({});
+  const [error, setError] = useState<string | null>(null);
+  const [removing, setRemoving] = useState<string | null>(null);
 
   useEffect(() => {
-    if (profile) {
-      setNameDraft(profile.display_name);
-      setBioDraft(profile.bio ?? "");
-    }
-  }, [profile?.display_name, profile?.bio]);
-
-  const loadActivity = async () => {
-    if (!session) return;
-    const [mine, filed, marks] = await Promise.all([
-      supabase
-        .from("replies")
-        .select("*")
-        .eq("author_id", session.user.id)
-        .order("created_at", { ascending: false })
-        .limit(30),
-      supabase
-        .from("reports")
-        .select("*")
-        .eq("reporter_id", session.user.id)
-        .order("created_at", { ascending: false })
-        .limit(20),
-      supabase
-        .from("bookmarks")
-        .select("*")
-        .eq("user_id", session.user.id)
-        .order("created_at", { ascending: false }),
-    ]);
-
-    if (mine.data) setReplies(mine.data as Reply[]);
-    if (filed.data) setReports(filed.data as Report[]);
-
-    const marksData = (marks.data ?? []) as Bookmark[];
-    setBookmarks(marksData);
-
-    const dbIds = marksData
-      .map((mark) => mark.topic_id)
-      .filter((id) => /^[0-9a-f-]{36}$/i.test(id));
-    let dbTopics: { id: string; title: string; created_at: string }[] = [];
-    if (dbIds.length > 0) {
-      const { data } = await supabase
-        .from("topics")
-        .select("id, title, created_at")
-        .in("id", dbIds);
-      dbTopics = (data ?? []) as typeof dbTopics;
-    }
-
-    setSavedTopics(
-      marksData.map((mark) => {
-        const live = dbTopics.find((topic) => topic.id === mark.topic_id);
-        if (live) {
-          return {
-            id: live.id,
-            title: live.title,
-            when: new Date(mark.created_at).toLocaleDateString(undefined, {
-              day: "numeric",
-              month: "short",
-              year: "numeric",
-            }),
-          };
-        }
-        return {
-          id: mark.topic_id,
-          title: findTopic(mark.topic_id)?.topic.title ?? "Save kiya thread",
-          when: new Date(mark.created_at).toLocaleDateString(undefined, {
-              day: "numeric",
-              month: "short",
-              year: "numeric",
-            }),
-        };
+    if (!session?.user.id) return;
+    let alive = true;
+    Promise.all([
+      loadSavedPapers(session.user.id),
+      loadMySubmissions(session.user.id),
+    ])
+      .then(async ([savedRows, myRows]) => {
+        if (!alive) return;
+        setSaved(savedRows);
+        setMine(myRows);
+        const rejected = myRows
+          .filter((paper) => paper.status === "rejected")
+          .map((paper) => paper.id);
+        setReasons(await loadRejectionReasons(rejected));
       })
-    );
-  };
-
-  useEffect(() => {
-    void loadActivity();
+      .catch((cause) => {
+        if (!alive) return;
+        setError(cause instanceof Error ? cause.message : "Panel load nahi hua");
+      });
+    return () => {
+      alive = false;
+    };
   }, [session?.user.id]);
 
-  if (!profile) return null;
-
-  const saveProfile = async (event: FormEvent) => {
-    event.preventDefault();
-    setSavingProfile(true);
-    const failure = await updateProfile({
-      display_name: nameDraft,
-      bio: bioDraft,
-    });
-    setProfileMsg(failure ?? "Save ho gaya");
-    setSavingProfile(false);
-  };
-
-  const deleteReply = async (id: string) => {
-    if (!window.confirm("Pakka delete karna hai? Wapas nahi aayega.")) return;
-    const { error } = await supabase.from("replies").delete().eq("id", id);
-    if (!error) setReplies((prev) => prev.filter((reply) => reply.id !== id));
-  };
-
-  const saveReplyEdit = async (id: string) => {
-    const { error } = await supabase
-      .from("replies")
-      .update({ body: editBody })
-      .eq("id", id);
-    if (!error) {
-      setEditingReply(null);
-      await loadActivity();
+  async function removeSaved(paperId: string) {
+    if (!session?.user.id) return;
+    setRemoving(paperId);
+    try {
+      await unsavePaper(session.user.id, paperId);
+      setSaved((current) =>
+        (current ?? []).filter((row) => row.paper_id !== paperId)
+      );
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Hata nahi paya");
+    } finally {
+      setRemoving(null);
     }
-  };
+  }
 
-  const removeBookmark = async (topicId: string) => {
-    if (!session) return;
-    await supabase
-      .from("bookmarks")
-      .delete()
-      .eq("user_id", session.user.id)
-      .eq("topic_id", topicId);
-    setSavedTopics((prev) => prev.filter((item) => item.id !== topicId));
-  };
+  const pending = mine?.filter((paper) => paper.status === "pending").length ?? 0;
 
   return (
-    <PanelShell title="Mera space" subtitle="Profile, saved threads, aur teri recent activity.">
-      {profile.banned && (
-        <div className="panelNotice" role="alert">
-          <Icon name="alert" size={18} />
-          <span>
-            Tumhara account suspend hai. Browse aur profile manage kar sakte ho,
-            par posting aur reporting band hai.
-          </span>
+    <PanelPage
+      trail={[{ label: "Home", to: "/" }, { label: "Tumhara panel" }]}
+      back="/"
+    >
+      <PanelIntro
+        icon="user"
+        eyebrow={`Tumhara panel · ${profile?.display_name ?? "Member"}`}
+        title="Tumhare papers"
+        lede="Saved papers aur jo tumne bheje hain — sab yahin. Naya paper bhejne ke liye ek button."
+      >
+        <div className="panelStats">
+          <PanelStat label="Saved" value={saved?.length ?? 0} />
+          <PanelStat label="Submitted" value={mine?.length ?? 0} />
+          <PanelStat label="Pending" value={pending} />
         </div>
-      )}
-
-      <div className="panelStats">
-        <div className="card panelStat">
-          <Icon name="reply" size={18} />
-          <strong>{replies.length}</strong>
-          <span>{replies.length === 1 ? "reply diya" : "replies diye"}</span>
-        </div>
-        <div className="card panelStat">
-          <Icon name="bookmark" size={18} />
-          <strong>{bookmarks.length}</strong>
-          <span>{bookmarks.length === 1 ? "thread save kiya" : "threads save kiye"}</span>
-        </div>
-        <div className="card panelStat">
-          <Icon name="flag" size={18} />
-          <strong>{reports.length}</strong>
-          <span>{reports.length === 1 ? "report kiya" : "reports kiye"}</span>
-        </div>
-      </div>
-
-      <PanelBox id="profile" heading="Tera profile" note="Baaki members ko dikhta hai">
-        <div className="profileRow">
-          {profile.avatar_url ? (
-            <img className="avatar avatar--72" src={profile.avatar_url} alt="" />
-          ) : (
-            <Avatar name={profile.display_name} color="#4f46e5" size={72} />
-          )}
-          <div className="profileMeta">
-            <div className="profileName">
-              <h3>{profile.display_name}</h3>
-              <RoleBadge role={profile.role} />
-              {profile.banned && <span className="pill pill--danger">Suspend</span>}
-            </div>
-            <span className="profileEmail">{session?.user.email}</span>
-            <span className="profileSince">
-              Member hai{" "}
-              {new Date(profile.created_at).toLocaleDateString(undefined, {
-                year: "numeric",
-                month: "long",
-              })}{" "}
-              se
-            </span>
-            {profile.bio && <p className="profileBio">{profile.bio}</p>}
-          </div>
-        </div>
-
-        <form className="profileForm" onSubmit={saveProfile}>
-          <div className="composeRow">
-            <label className="field">
-              <span className="field_label">Naam</span>
-              <input
-                type="text"
-                value={nameDraft}
-                maxLength={40}
-                onChange={(event) => {
-                  setNameDraft(event.target.value);
-                  setProfileMsg(null);
-                }}
-              />
-            </label>
-            <label className="field">
-              <span className="field_label">
-                Bio <span className="field_count">{bioDraft.length}/240</span>
-              </span>
-              <input
-                type="text"
-                value={bioDraft}
-                maxLength={240}
-                placeholder="Course, year, ya kya padh rahe ho"
-                onChange={(event) => {
-                  setBioDraft(event.target.value);
-                  setProfileMsg(null);
-                }}
-              />
-            </label>
-          </div>
-          <div className="profileForm_actions">
-            <button type="submit" className="button button--primary button--sm" disabled={savingProfile}>
-              {savingProfile ? "Save ho raha…" : "Save karo"}
-            </button>
-            {profileMsg && (
-              <span className={profileMsg === "Save ho gaya" ? "formSuccess" : "formError"}>
-                {profileMsg}
-              </span>
-            )}
-            <button type="button" className="button button--ghost button--sm" onClick={signOut}>
-              <Icon name="logout" size={16} /> Sign out karo
-            </button>
-          </div>
-        </form>
-      </PanelBox>
-
-      <PanelBox
-        id="saved"
-        heading="Save kiye threads"
-        note={`${bookmarks.length} save kiye`}
-        action={
-          <Link to="/" className="textLink">
-            Aur dhundo <Icon name="arrow-right" size={15} />
+        <div className="panelQuickActions">
+          <Link to="/panel/submit" className="button button--primary">
+            <Icon name="plus" size={17} />
+            Naya paper bhejo
           </Link>
-        }
-      >
-        {savedTopics.length === 0 ? (
-          <EmptyRow text="Abhi tak koi discussion save nahi ki. Kisi thread pe Save dabao, yahan aa jayega." />
-        ) : (
-          <ul className="savedList">
-            {savedTopics.map((item) => (
-              <li key={item.id}>
-                <Link to={`/topic/${item.id}`} className="savedTitle">
-                  <Icon name="bookmark" size={16} filled />
-                  {item.title}
-                </Link>
-                <span className="savedWhen">{item.when}</span>
-                <button
-                  type="button"
-                  className="postAction"
-                  onClick={() => removeBookmark(item.id)}
-                >
-                  Hata do
-                </button>
-              </li>
-            ))}
-          </ul>
-        )}
-      </PanelBox>
+          <Link to="/pyqs" className="button button--ghost">
+            <Icon name="book" size={17} />
+            PYQs kholo
+          </Link>
+        </div>
+      </PanelIntro>
 
-      <PanelBox
-        id="replies"
-        heading="Mere replies"
-        note={`${replies.length} dikh rahe`}
-      >
-        {replies.length === 0 ? (
-          <EmptyRow text="Abhi tak kisi pe reply nahi kiya. Koi thread dhundo aur apna gyaan chhodo." />
-        ) : (
-          <ol className="panelList">
-            {replies.map((reply) => (
-              <li className="panelRow" key={reply.id}>
-                <div className="panelRow_main">
-                  <Link className="panelRow_title" to={`/topic/${reply.topic_id}`}>
-                    {findTopic(reply.topic_id)?.topic.title ?? "Discussion"}
-                  </Link>
-                  {editingReply === reply.id ? (
-                    <div className="replyEdit">
-                      <textarea
-                        value={editBody}
-                        rows={3}
-                        onChange={(event) => setEditBody(event.target.value)}
-                      />
-                      <div className="replyEdit_actions">
-                        <button
-                          type="button"
-                          className="button button--primary button--sm"
-                          onClick={() => saveReplyEdit(reply.id)}
+      {error ? (
+        <PanelError message={error} />
+      ) : !saved || !mine ? (
+        <PanelLoading label="Tumhara panel load ho raha hai…" />
+      ) : (
+        <>
+          <section className="panelSection">
+            <div className="panelSection_head">
+              <h2>Submitted papers</h2>
+              <span>{mine.length}</span>
+            </div>
+            {mine.length === 0 ? (
+              <div className="panelEmptyRow">
+                <Icon name="send" size={22} />
+                <div>
+                  <strong>Abhi kuch submit nahi kiya</strong>
+                  <span>Pehla paper bhejo, moderator check karega.</span>
+                </div>
+                <Link to="/panel/submit" className="button button--primary button--sm">
+                  Paper bhejo
+                </Link>
+              </div>
+            ) : (
+              <div className="panelList">
+                {mine.map((paper) => (
+                  <article className="panelPaper" key={paper.id}>
+                    <div className="panelPaper_main">
+                      <div className="panelPaper_tags">
+                        <StatusPill status={paper.status} />
+                        <span className="libTag">
+                          {paper.kind === "pyq" ? "PYQ" : "Syllabus"}
+                        </span>
+                        <span className="libTag">
+                          {paper.type === "file" ? "PDF" : "Drive"}
+                        </span>
+                      </div>
+                      <strong>{paper.title}</strong>
+                      <span className="panelPaper_meta">
+                        {paper.course}
+                        {paper.year ? ` · ${paper.year}` : ""} ·{" "}
+                        {semesterLabel(paper.semester)} · {paper.subject}
+                      </span>
+                      {paper.status === "rejected" && reasons[paper.id] && (
+                        <span className="panelReason">
+                          Reason: {reasons[paper.id]}
+                        </span>
+                      )}
+                    </div>
+                    <div className="panelPaperActions">
+                      <Link
+                        to={`/paper/${paper.id}`}
+                        className="button button--ghost button--sm"
+                      >
+                        <Icon name="eye" size={15} />
+                        Dekho
+                      </Link>
+                    </div>
+                  </article>
+                ))}
+              </div>
+            )}
+          </section>
+
+          <section className="panelSection">
+            <div className="panelSection_head">
+              <h2>Saved papers</h2>
+              <span>{saved.length}</span>
+            </div>
+            {saved.length === 0 ? (
+              <div className="panelEmptyRow">
+                <Icon name="bookmark" size={22} />
+                <div>
+                  <strong>Koi paper saved nahi</strong>
+                  <span>Paper kholo aur &ldquo;Save karo&rdquo; pe tap karo.</span>
+                </div>
+                <Link to="/pyqs" className="button button--ghost button--sm">
+                  Papers dekho
+                </Link>
+              </div>
+            ) : (
+              <div className="panelList">
+                {saved.map((row) => {
+                  if (!row.paper) return null;
+                  return (
+                    <article className="panelPaper" key={row.paper_id}>
+                      <div className="panelPaper_main">
+                        <div className="panelPaper_tags">
+                          <span className="libTag">
+                            {row.paper.kind === "pyq" ? "PYQ" : "Syllabus"}
+                          </span>
+                          <span className="libTag">
+                            {row.paper.type === "file" ? "PDF" : "Drive"}
+                          </span>
+                        </div>
+                        <strong>{row.paper.title}</strong>
+                        <span className="panelPaper_meta">
+                          {row.paper.course}
+                          {row.paper.year ? ` · ${row.paper.year}` : ""} ·{" "}
+                          {semesterLabel(row.paper.semester)} ·{" "}
+                          {row.paper.subject}
+                        </span>
+                      </div>
+                      <div className="panelPaperActions">
+                        <Link
+                          to={`/paper/${row.paper.id}`}
+                          className="button button--ghost button--sm"
                         >
-                          Save karo
-                        </button>
+                          <Icon name="eye" size={15} />
+                          Kholo
+                        </Link>
                         <button
                           type="button"
                           className="button button--ghost button--sm"
-                          onClick={() => setEditingReply(null)}
+                          onClick={() => void removeSaved(row.paper_id)}
+                          disabled={removing === row.paper_id}
                         >
-                          Rehne do
+                          <Icon name="close" size={15} />
+                          Hatao
                         </button>
                       </div>
-                    </div>
-                  ) : (
-                    <p className="panelRow_body">{reply.body}</p>
-                  )}
-                  <div className="panelRow_meta">
-                    {new Date(reply.created_at).toLocaleString()}
-                    {reply.hidden && <span className="pill pill--danger">Moderation ne hide kiya</span>}
-                  </div>
-                </div>
-                {editingReply !== reply.id && !profile.banned && (
-                  <div className="panelRow_actions">
-                    <button
-                      type="button"
-                      className="postAction"
-                      onClick={() => {
-                        setEditingReply(reply.id);
-                        setEditBody(reply.body);
-                      }}
-                    >
-                      <Icon name="edit" size={15} /> Edit karo
-                    </button>
-                    <button
-                      type="button"
-                      className="postAction postAction--danger"
-                      onClick={() => deleteReply(reply.id)}
-                    >
-                      <Icon name="trash" size={15} /> Delete karo
-                    </button>
-                  </div>
-                )}
-              </li>
-            ))}
-          </ol>
-        )}
-      </PanelBox>
+                    </article>
+                  );
+                })}
+              </div>
+            )}
+          </section>
+        </>
+      )}
 
-      <PanelBox id="reports" heading="Meri reports" note={`${reports.length} bheji`}>
-        {reports.length === 0 ? (
-          <EmptyRow text="Abhi tak kuch report nahi kiya. Guidelines tode toh post pe Report dabao." />
-        ) : (
-          <ol className="panelList">
-            {reports.map((report) => (
-              <li className="panelRow" key={report.id}>
-                <div className="panelRow_main">
-                  <span className="panelRow_title">
-                    {report.target_type === "topic" ? "Topic" : "Reply"} ki report
-                  </span>
-                  <p className="panelRow_body">{report.reason}</p>
-                  <div className="panelRow_meta">
-                    {new Date(report.created_at).toLocaleString()}
-                  </div>
-                </div>
-                <div className="panelRow_actions">
-                  <StatusBadge status={report.status} />
-                </div>
-              </li>
-            ))}
-          </ol>
-        )}
-      </PanelBox>
-    </PanelShell>
+      <div className="panelFootLinks">
+        <Link to="/" className="button button--ghost">
+          <Icon name="home" size={16} />
+          Home jao
+        </Link>
+        <button
+          type="button"
+          className="button button--ghost"
+          onClick={() => void signOut()}
+        >
+          <Icon name="logout" size={16} />
+          Logout
+        </button>
+      </div>
+    </PanelPage>
   );
 }

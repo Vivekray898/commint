@@ -5,6 +5,8 @@ import Avatar from "../components/Avatar";
 import Icon from "../components/Icon";
 import { timeAgo } from "../lib/format";
 import { searchTopics } from "../lib/topics";
+import { usePublicLibrary } from "../lib/usePaperLibrary";
+import { semesterLabel, type Paper } from "../lib/papers";
 import { categories, fmtCount } from "../seed";
 import type { DbTopic } from "../lib/supabase";
 
@@ -34,10 +36,29 @@ function Highlight({ text, needle }: { text: string; needle: string }) {
   );
 }
 
+function paperMatches(paper: Paper, needle: string): boolean {
+  const haystack = [
+    paper.title,
+    paper.subject,
+    paper.course,
+    paper.year ? String(paper.year) : "syllabus",
+    semesterLabel(paper.semester),
+    paper.kind,
+  ]
+    .join(" ")
+    .toLowerCase();
+  return needle
+    .split(/\s+/)
+    .filter(Boolean)
+    .every((part) => haystack.includes(part));
+}
+
 export default function Search() {
   const [params] = useSearchParams();
   const navigate = useNavigate();
   const q = (params.get("q") ?? "").trim();
+  const needle = q.toLowerCase();
+  const { data } = usePublicLibrary();
   const [live, setLive] = useState<DbTopic[]>([]);
   const [searching, setSearching] = useState(false);
 
@@ -58,9 +79,21 @@ export default function Search() {
     };
   }, [q]);
 
+  const paperResults = useMemo<Paper[]>(() => {
+    if (!needle || !data) return [];
+    return data.papers
+      .filter((paper) => paperMatches(paper, needle))
+      .sort((a, b) => {
+        const aTitle = a.title.toLowerCase().includes(needle) ? 0 : 1;
+        const bTitle = b.title.toLowerCase().includes(needle) ? 0 : 1;
+        if (aTitle !== bTitle) return aTitle - bTitle;
+        return a.title.localeCompare(b.title);
+      })
+      .slice(0, 30);
+  }, [needle, data]);
+
   const results = useMemo<Hit[]>(() => {
     if (!q) return [];
-    const needle = q.toLowerCase();
 
     const liveHits: Hit[] = live.map((topic) => ({
       id: topic.id,
@@ -102,8 +135,8 @@ export default function Search() {
       }
     }
 
-    return [...liveHits, ...seedHits].slice(0, 40);
-  }, [q, live]);
+    return [...liveHits, ...seedHits].slice(0, 20);
+  }, [q, needle, live]);
 
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -117,6 +150,8 @@ export default function Search() {
     { label: "Search", to: "/search" },
   ];
 
+  const total = paperResults.length + results.length;
+
   return (
     <div className="page">
       <Breadcrumbs trail={trail} />
@@ -124,17 +159,17 @@ export default function Search() {
       <header className="searchHeader">
         <span className="eyebrow">
           <Icon name="search" size={16} />
-          Commons mein search karo
+          Papers pehle, phir forum
         </span>
-        <h1>Woh thread dhoondo jisme jawab pehle se ho</h1>
+        <h1>Paper dhoondo — subject ya naam se</h1>
         <form className="searchBar" onSubmit={submit} role="search">
           <Icon name="search" size={20} />
           <input
             type="search"
             name="q"
             defaultValue={q}
-            placeholder="Course code, topic, ya koi line jo yaad hai…"
-            aria-label="Search ke liye kya likhna hai"
+            placeholder="Subject, paper ka naam, course ya year…"
+            aria-label="Paper ya subject search karo"
             ref={(node) => {
               // Focusing on a phone pops the keyboard over the results.
               if (node && window.matchMedia("(min-width: 820px)").matches) {
@@ -148,10 +183,10 @@ export default function Search() {
         </form>
         <div className="heroQuick">
           <span>Try karo:</span>
-          <Link to="/search?q=DBMS">DBMS</Link>
-          <Link to="/search?q=exam">Exam ki taiyari</Link>
-          <Link to="/search?q=timetable">Timetable</Link>
-          <Link to="/search?q=scholarship">Scholarship</Link>
+          <Link to="/search?q=English">English</Link>
+          <Link to="/search?q=Education">Education</Link>
+          <Link to="/search?q=BA%202025">BA 2025</Link>
+          <Link to="/search?q=syllabus">Syllabus</Link>
         </div>
       </header>
 
@@ -160,14 +195,26 @@ export default function Search() {
           <div className="card sideCard">
             <h2 className="asideTitle">Search ke tips</h2>
             <ul className="tipsList">
-              <li>Course code daalo, jaise &ldquo;CS204&rdquo;.</li>
-              <li>Title aur post dono mein search hota hai.</li>
-              <li>Thode kam words likho to better match milega.</li>
+              <li>Subject ka naam daalo, jaise &ldquo;English&rdquo;.</li>
+              <li>Paper ka title, course ya year bhi chalega.</li>
+              <li>Papers pehle aayenge, forum ke threads neeche.</li>
             </ul>
           </div>
           <div className="card sideCard">
-            <h2 className="asideTitle">Ya phir browse karo</h2>
+            <h2 className="asideTitle">Ya phir seedha browse karo</h2>
             <ul className="spaceList">
+              <li>
+                <Link to="/pyqs">
+                  <span>PYQ Library</span>
+                  <span>Course → year → sem → subject</span>
+                </Link>
+              </li>
+              <li>
+                <Link to="/syllabus">
+                  <span>Syllabus Library</span>
+                  <span>Course → sem → subject</span>
+                </Link>
+              </li>
               {categories.map((category) => (
                 <li key={category.slug}>
                   <Link to={`/category/${category.slug}`}>
@@ -183,59 +230,112 @@ export default function Search() {
         <section className="searchResults">
           <div className="searchResults_head">
             <h2>
-              {searching
+              {searching && paperResults.length === 0
                 ? "Dhoondh rahe hain…"
-                : `${results.length} result${results.length === 1 ? "" : "s"} mile “${q}” ke liye`}
+                : `${total} result${total === 1 ? "" : "s"} mile “${q}” ke liye`}
             </h2>
-            <span className="searchResults_scope">Title aur post ke andar</span>
+            <span className="searchResults_scope">Papers pehle · Forum baad mein</span>
           </div>
 
-          {!searching && results.length === 0 ? (
+          {paperResults.length > 0 && (
+            <>
+              <h3 className="searchGroupTitle">Papers ({paperResults.length})</h3>
+              <div className="card resultList">
+                {paperResults.map((paper) => (
+                  <Link
+                    to={`/paper/${paper.id}`}
+                    className="resultRow"
+                    key={paper.id}
+                  >
+                    <span className="resultRow_avatar resultRow_avatar--paper">
+                      <Icon
+                        name={paper.type === "file" ? "book" : "external"}
+                        size={17}
+                      />
+                    </span>
+                    <span className="resultRow_main">
+                      <strong>
+                        <Highlight text={paper.title} needle={q} />
+                      </strong>
+                      <span className="resultRow_meta">
+                        {paper.kind === "pyq" ? "PYQ" : "Syllabus"} ·{" "}
+                        {paper.course} ·{" "}
+                        {paper.year ? `${paper.year} · ` : ""}
+                        {semesterLabel(paper.semester)} · {paper.subject}
+                      </span>
+                    </span>
+                    <span className="resultRow_stats">
+                      <span>{paper.type === "file" ? "PDF" : "Drive"}</span>
+                    </span>
+                    <Icon name="chevron-right" size={18} />
+                  </Link>
+                ))}
+              </div>
+            </>
+          )}
+
+          {total === 0 && !searching ? (
             <div className="emptyState emptyState--inline card">
               <span className="emptyState_icon">
                 <Icon name="search" size={26} />
               </span>
               <h2>Kuch nahi mila abhi</h2>
               <p>
-                Chhota phrase ya course code try karo, ya forums browse karo —
-                shayad pehle se pucha gaya ho.
+                Subject ka chhota naam try karo, ya library browse karo. Forum
+                mein bhi dekh sakte ho.
               </p>
               <div className="emptyState_actions">
-                <Link to="/" className="button button--ghost">
-                  Forums browse karo
+                <Link to="/pyqs" className="button button--primary">
+                  PYQs kholo
                 </Link>
-                <Link to="/new" className="button button--primary">
-                  Khud puch lo
+                <Link to="/syllabus" className="button button--ghost">
+                  Syllabus kholo
                 </Link>
               </div>
             </div>
           ) : (
-            <div className="card resultList">
-              {results.map((hit) => (
-                <Link to={`/topic/${hit.id}`} className="resultRow" key={`${hit.isDb ? "db" : "seed"}-${hit.id}`}>
-                  {hit.starterColor ? (
-                    <Avatar name={hit.starter} color={hit.starterColor} size={38} />
-                  ) : (
-                    <span className="resultRow_avatar">
-                      <Icon name="message" size={17} />
-                    </span>
-                  )}
-                  <span className="resultRow_main">
-                    <strong>
-                      <Highlight text={hit.title} needle={q} />
-                    </strong>
-                    <span className="resultRow_meta">
-                      <span>{hit.forumName}</span> mein · {hit.starter} · {hit.time}
-                    </span>
-                  </span>
-                  <span className="resultRow_stats">
-                    <span>{hit.replies} replies</span>
-                    <span>{fmtCount(hit.views)} views</span>
-                  </span>
-                  <Icon name="chevron-right" size={18} />
-                </Link>
-              ))}
-            </div>
+            results.length > 0 && (
+              <>
+                <h3 className="searchGroupTitle">
+                  Forum ke threads ({results.length})
+                </h3>
+                <div className="card resultList">
+                  {results.map((hit) => (
+                    <Link
+                      to={`/topic/${hit.id}`}
+                      className="resultRow"
+                      key={`${hit.isDb ? "db" : "seed"}-${hit.id}`}
+                    >
+                      {hit.starterColor ? (
+                        <Avatar
+                          name={hit.starter}
+                          color={hit.starterColor}
+                          size={38}
+                        />
+                      ) : (
+                        <span className="resultRow_avatar">
+                          <Icon name="message" size={17} />
+                        </span>
+                      )}
+                      <span className="resultRow_main">
+                        <strong>
+                          <Highlight text={hit.title} needle={q} />
+                        </strong>
+                        <span className="resultRow_meta">
+                          <span>{hit.forumName}</span> mein · {hit.starter} ·{" "}
+                          {hit.time}
+                        </span>
+                      </span>
+                      <span className="resultRow_stats">
+                        <span>{hit.replies} replies</span>
+                        <span>{fmtCount(hit.views)} views</span>
+                      </span>
+                      <Icon name="chevron-right" size={18} />
+                    </Link>
+                  ))}
+                </div>
+              </>
+            )
           )}
         </section>
       )}

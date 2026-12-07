@@ -1,0 +1,138 @@
+replies_touch|CREATE OR REPLACE FUNCTION public.replies_touch()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+begin
+  -- hidden is a moderator lever; only mods may flip it.
+  if new.hidden is distinct from old.hidden and not public.is_moderator() then
+    raise exception 'only a moderator can hide or unhide a reply';
+  end if;
+  new.updated_at := now();
+  return new;
+end;
+$function$
+
+is_moderator|CREATE OR REPLACE FUNCTION public.is_moderator()
+ RETURNS boolean
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+  select exists (
+    select 1 from public.profiles
+    where id = auth.uid()
+      and role in ('moderator', 'admin')
+      and not banned
+  );
+$function$
+
+is_admin|CREATE OR REPLACE FUNCTION public.is_admin()
+ RETURNS boolean
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+  select exists (
+    select 1 from public.profiles
+    where id = auth.uid() and role = 'admin' and not banned
+  );
+$function$
+
+is_banned|CREATE OR REPLACE FUNCTION public.is_banned()
+ RETURNS boolean
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+  select exists (
+    select 1 from public.profiles
+    where id = auth.uid() and banned
+  );
+$function$
+
+handle_new_user|CREATE OR REPLACE FUNCTION public.handle_new_user()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+begin
+  insert into public.profiles (id, display_name, avatar_url)
+  values (
+    new.id,
+    coalesce(
+      nullif(new.raw_user_meta_data ->> 'full_name', ''),
+      nullif(new.raw_user_meta_data ->> 'name', ''),
+      split_part(coalesce(new.email, ''), '@', 1),
+      'Member'
+    ),
+    coalesce(
+      nullif(new.raw_user_meta_data ->> 'avatar_url', ''),
+      nullif(new.raw_user_meta_data ->> 'picture', '')
+    )
+  )
+  on conflict (id) do nothing;
+  return new;
+end;
+$function$
+
+profiles_guard|CREATE OR REPLACE FUNCTION public.profiles_guard()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+begin
+  if new.id is distinct from old.id then
+    raise exception 'profile id is immutable';
+  end if;
+  if new.role is distinct from old.role
+     or new.banned is distinct from old.banned then
+    -- auth.uid() is null only for the service role / SQL editor; a signed-in
+    -- client without admin rights never reaches here (RLS blocks the row).
+    if auth.uid() is not null and not public.is_admin() then
+      raise exception 'only an admin can change role or ban status';
+    end if;
+  end if;
+  return new;
+end;
+$function$
+
+list_members|CREATE OR REPLACE FUNCTION public.list_members()
+ RETURNS TABLE(id uuid, email text, display_name text, avatar_url text, role public.user_role, banned boolean, created_at timestamp with time zone)
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+  select p.id, u.email::text, p.display_name, p.avatar_url, p.role,
+         p.banned, p.created_at
+  from public.profiles p
+  join auth.users u on u.id = p.id
+  where public.is_moderator() or p.id = auth.uid()
+  order by p.created_at desc;
+$function$
+
+topics_touch|CREATE OR REPLACE FUNCTION public.topics_touch()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SET search_path TO 'public'
+AS $function$
+begin
+  new.updated_at := now();
+  return new;
+end;
+$function$
+
+increment_topic_view|CREATE OR REPLACE FUNCTION public.increment_topic_view(p_topic uuid)
+ RETURNS void
+ LANGUAGE sql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+  update public.topics
+     set views = views + 1
+   where id = p_topic;
+$function$
+

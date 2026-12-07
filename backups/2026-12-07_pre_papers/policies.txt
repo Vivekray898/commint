@@ -1,0 +1,26 @@
+bookmarks|members add their saves|INSERT|{authenticated}||((user_id = auth.uid()) AND (NOT public.is_banned()))
+bookmarks|members read their saves|SELECT|{authenticated}|(user_id = auth.uid())|
+bookmarks|members remove their saves|DELETE|{authenticated}|(user_id = auth.uid())|
+mod_log|mods append the log|INSERT|{authenticated}||((actor_id = auth.uid()) AND public.is_moderator())
+mod_log|mods read the log|SELECT|{authenticated}|public.is_moderator()|
+profiles|admins may delete profiles|DELETE|{authenticated}|public.is_admin()|
+profiles|insert own profile|INSERT|{authenticated}||(id = auth.uid())
+profiles|profiles are readable|SELECT|{public}|true|
+profiles|update own profile or any as admin|UPDATE|{authenticated}|((id = auth.uid()) OR public.is_admin())|((id = auth.uid()) OR public.is_admin())
+replies|author or moderator deletes|DELETE|{authenticated}|(((author_id = auth.uid()) AND (NOT public.is_banned())) OR public.is_moderator())|
+replies|author or moderator updates|UPDATE|{authenticated}|(((author_id = auth.uid()) AND (NOT public.is_banned())) OR public.is_moderator())|(((author_id = auth.uid()) AND (NOT public.is_banned())) OR public.is_moderator())
+replies|members post replies|INSERT|{authenticated}||((author_id = auth.uid()) AND (NOT public.is_banned()) AND (NOT (EXISTS ( SELECT 1
+   FROM public.topic_flags f
+  WHERE ((f.topic_id = replies.topic_id) AND f.locked)))))
+replies|read visible replies|SELECT|{public}|((NOT hidden) OR (author_id = auth.uid()) OR public.is_moderator())|
+reports|members file reports|INSERT|{authenticated}||((reporter_id = auth.uid()) AND (NOT public.is_banned()))
+reports|mods read reports, reporters read their own|SELECT|{authenticated}|(public.is_moderator() OR (reporter_id = auth.uid()))|
+reports|mods resolve reports|UPDATE|{authenticated}|public.is_moderator()|public.is_moderator()
+site_settings|admins write settings|ALL|{authenticated}|public.is_admin()|public.is_admin()
+site_settings|settings are readable|SELECT|{public}|true|
+topic_flags|flags are readable|SELECT|{public}|true|
+topic_flags|mods set flags|ALL|{authenticated}|public.is_moderator()|public.is_moderator()
+topics|authors and staff delete discussions|DELETE|{authenticated}|(((author_id = auth.uid()) AND (NOT public.is_banned())) OR public.is_moderator())|
+topics|authors and staff edit discussions|UPDATE|{authenticated}|(((author_id = auth.uid()) AND (NOT public.is_banned())) OR public.is_moderator())|(((author_id = auth.uid()) AND (NOT public.is_banned())) OR public.is_moderator())
+topics|members start discussions|INSERT|{authenticated}||((author_id = auth.uid()) AND (NOT public.is_banned()))
+topics|topics are readable|SELECT|{anon,authenticated}|true|

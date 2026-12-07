@@ -1,9 +1,16 @@
 import { Link } from "react-router-dom";
 import Icon from "../components/Icon";
-import { courses, pyqs, syllabus, years } from "../data/pyqs";
+import { usePublicLibrary } from "../lib/usePaperLibrary";
 import { categories } from "../seed";
 
 export default function Home() {
+  const { data } = usePublicLibrary();
+  const papers = data?.papers.filter((paper) => paper.kind === "pyq").length ?? 0;
+  const syllabus =
+    data?.papers.filter((paper) => paper.kind === "syllabus").length ?? 0;
+  const courseCount = data?.courses.length ?? 0;
+  const yearCount = data?.years.length ?? 0;
+
   return (
     <div className="page home home--library">
       <section className="libHero">
@@ -52,8 +59,8 @@ export default function Home() {
         </div>
 
         <p className="libHero_note">
-          {pyqs.length} papers · {syllabus.length} syllabus links ·{" "}
-          {courses.length} courses · {years.length} years
+          {papers} papers · {syllabus} syllabus links · {courseCount} courses ·{" "}
+          {yearCount} years
         </p>
       </section>
 

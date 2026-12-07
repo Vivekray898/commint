@@ -1,0 +1,51 @@
+bookmarks|user_id|uuid|NO|
+bookmarks|topic_id|text|NO|
+bookmarks|created_at|timestamp with time zone|NO|now()
+mod_log|id|uuid|NO|gen_random_uuid()
+mod_log|actor_id|uuid|NO|
+mod_log|action|text|NO|
+mod_log|target_type|text|NO|
+mod_log|target_id|text|NO|
+mod_log|detail|text|YES|
+mod_log|created_at|timestamp with time zone|NO|now()
+profiles|id|uuid|NO|
+profiles|display_name|text|NO|'Member'::text
+profiles|avatar_url|text|YES|
+profiles|role|USER-DEFINED|NO|'user'::public.user_role
+profiles|banned|boolean|NO|false
+profiles|created_at|timestamp with time zone|NO|now()
+profiles|bio|text|NO|''::text
+replies|id|uuid|NO|gen_random_uuid()
+replies|topic_id|text|NO|
+replies|author_id|uuid|NO|
+replies|body|text|NO|
+replies|hidden|boolean|NO|false
+replies|created_at|timestamp with time zone|NO|now()
+replies|updated_at|timestamp with time zone|NO|now()
+reports|id|uuid|NO|gen_random_uuid()
+reports|reporter_id|uuid|NO|
+reports|target_type|text|NO|
+reports|target_id|text|NO|
+reports|reason|text|NO|
+reports|status|text|NO|'open'::text
+reports|created_at|timestamp with time zone|NO|now()
+reports|resolved_by|uuid|YES|
+reports|resolved_at|timestamp with time zone|YES|
+site_settings|key|text|NO|
+site_settings|value|text|NO|
+site_settings|updated_by|uuid|YES|
+site_settings|updated_at|timestamp with time zone|NO|now()
+topic_flags|topic_id|text|NO|
+topic_flags|pinned|boolean|NO|false
+topic_flags|locked|boolean|NO|false
+topic_flags|updated_by|uuid|YES|
+topic_flags|updated_at|timestamp with time zone|NO|now()
+topics|id|uuid|NO|gen_random_uuid()
+topics|category_slug|text|NO|
+topics|forum_slug|text|NO|
+topics|author_id|uuid|NO|
+topics|title|text|NO|
+topics|body|text|NO|
+topics|views|integer|NO|0
+topics|created_at|timestamp with time zone|NO|now()
+topics|updated_at|timestamp with time zone|NO|now()

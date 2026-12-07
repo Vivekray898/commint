@@ -1,5 +1,5 @@
 import { Suspense, lazy } from "react";
-import { createBrowserRouter, RouterProvider } from "react-router-dom";
+import { Navigate, createBrowserRouter, RouterProvider } from "react-router-dom";
 import App from "./App";
 import Home from "./pages/Home";
 import { RouteFallback } from "./components/PageLoading";
@@ -28,6 +28,12 @@ const NotFound = lazy(() => import("./pages/NotFound"));
 const UserPanel = lazy(() => import("./pages/panel/UserPanel"));
 const ModeratorPanel = lazy(() => import("./pages/panel/ModeratorPanel"));
 const AdminPanel = lazy(() => import("./pages/panel/AdminPanel"));
+const AdminPapers = lazy(() => import("./pages/panel/AdminPapers"));
+const AdminPaperEdit = lazy(() => import("./pages/panel/AdminPaperEdit"));
+const AdminUsers = lazy(() => import("./pages/panel/AdminUsers"));
+const AdminOptions = lazy(() => import("./pages/panel/AdminOptions"));
+const UserSubmit = lazy(() => import("./pages/panel/UserSubmit"));
+const ModeratorPaperEdit = lazy(() => import("./pages/panel/ModeratorPaperEdit"));
 
 const router = createBrowserRouter([
   {
@@ -51,6 +57,9 @@ const router = createBrowserRouter([
         element: <Library mode="syllabus" />,
       },
       { path: "paper/:paperId", element: <PaperView /> },
+      { path: "forum/previous-papers", element: <Navigate to="/pyqs" replace /> },
+      { path: "forum/course-outlines", element: <Navigate to="/syllabus" replace /> },
+      { path: "category/syllabus", element: <Navigate to="/syllabus" replace /> },
       { path: "category/:slug", element: <Category /> },
       { path: "forum/:slug", element: <Forum /> },
       { path: "topic/:slug", element: <Topic /> },
@@ -78,7 +87,23 @@ const router = createBrowserRouter([
         ),
       },
       {
+        path: "panel/submit",
+        element: (
+          <RequireAuth>
+            <UserSubmit />
+          </RequireAuth>
+        ),
+      },
+      {
         path: "panel/moderator",
+        element: <Navigate to="/moderator" replace />,
+      },
+      {
+        path: "panel/admin",
+        element: <Navigate to="/admin" replace />,
+      },
+      {
+        path: "moderator",
         element: (
           <RequireRole min="moderator">
             <ModeratorPanel />
@@ -86,10 +111,58 @@ const router = createBrowserRouter([
         ),
       },
       {
-        path: "panel/admin",
+        path: "moderator/:paperId/edit",
+        element: (
+          <RequireRole min="moderator">
+            <ModeratorPaperEdit />
+          </RequireRole>
+        ),
+      },
+      {
+        path: "admin",
         element: (
           <RequireRole min="admin">
             <AdminPanel />
+          </RequireRole>
+        ),
+      },
+      {
+        path: "admin/papers",
+        element: (
+          <RequireRole min="admin">
+            <AdminPapers />
+          </RequireRole>
+        ),
+      },
+      {
+        path: "admin/new",
+        element: (
+          <RequireRole min="admin">
+            <AdminPaperEdit />
+          </RequireRole>
+        ),
+      },
+      {
+        path: "admin/:paperId/edit",
+        element: (
+          <RequireRole min="admin">
+            <AdminPaperEdit />
+          </RequireRole>
+        ),
+      },
+      {
+        path: "admin/users",
+        element: (
+          <RequireRole min="admin">
+            <AdminUsers />
+          </RequireRole>
+        ),
+      },
+      {
+        path: "admin/options",
+        element: (
+          <RequireRole min="admin">
+            <AdminOptions />
           </RequireRole>
         ),
       },

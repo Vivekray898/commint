@@ -1,25 +1,17 @@
 import { Link, useParams } from "react-router-dom";
 import Icon from "../components/Icon";
+import { usePublicLibrary } from "../lib/usePaperLibrary";
 import {
-  courses,
-  findCourse,
+  catalogFor,
+  courseHint,
   isPlaceholder,
-  papersFor,
-  papersInYear,
-  parseSemester,
-  pyqs,
+  kindLabel,
   semesterLabel,
-  semesters,
-  subjectsFor,
-  syllabusFor,
-  years,
-  type CourseCode,
   type Paper,
-  type SyllabusDoc,
-} from "../data/pyqs";
+  type PaperLibrary,
+} from "../lib/papers";
 
 type Mode = "pyq" | "syllabus";
-
 type Crumb = { label: string; to: string };
 
 function Crumbs({ trail }: { trail: Crumb[] }) {
@@ -63,7 +55,10 @@ function Missing({ mode }: { mode: Mode }) {
       <Crumbs
         trail={[
           { label: "Home", to: "/" },
-          { label: mode === "pyq" ? "PYQs" : "Syllabus", to: `/${mode === "pyq" ? "pyqs" : "syllabus"}` },
+          {
+            label: mode === "pyq" ? "PYQs" : "Syllabus",
+            to: `/${mode === "pyq" ? "pyqs" : "syllabus"}`,
+          },
           { label: "Nahi mila", to: "#" },
         ]}
       />
@@ -74,7 +69,10 @@ function Missing({ mode }: { mode: Mode }) {
         </span>
         <h1>Yeh page nahi mila</h1>
         <p>Link purana lag raha hai. Neeche se phir se chuno.</p>
-        <Link to={`/${mode === "pyq" ? "pyqs" : "syllabus"}`} className="button button--primary">
+        <Link
+          to={`/${mode === "pyq" ? "pyqs" : "syllabus"}`}
+          className="button button--primary"
+        >
           {mode === "pyq" ? "PYQs kholo" : "Syllabus kholo"}
         </Link>
       </div>
@@ -82,14 +80,59 @@ function Missing({ mode }: { mode: Mode }) {
   );
 }
 
-function CourseCards({ mode }: { mode: Mode }) {
+function LibraryLoading() {
+  return (
+    <div className="libPage" aria-busy="true">
+      <div className="libLoading">
+        <span className="libEmpty_icon">
+          <Icon name="book" size={26} />
+        </span>
+        <h1>Papers load ho rahe hain…</h1>
+        <p>Ek second, library khul rahi hai.</p>
+        <span className="skeleton skeleton--title" />
+        <span className="skeleton" />
+      </div>
+    </div>
+  );
+}
+
+function LibraryError({
+  message,
+  retry,
+}: {
+  message: string;
+  retry: () => void;
+}) {
+  return (
+    <div className="libPage">
+      <div className="libEmpty">
+        <span className="libEmpty_icon">
+          <Icon name="alert" size={30} />
+        </span>
+        <h1>Library load nahi hui</h1>
+        <p>{message || "Network thoda slow lag raha hai. Phir try karo."}</p>
+        <div className="libActions">
+          <button type="button" className="button button--primary" onClick={retry}>
+            Phir try karo
+          </button>
+          <Link to="/" className="button button--ghost">
+            Home jao
+          </Link>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function CourseCards({ mode, data }: { mode: Mode; data: PaperLibrary }) {
   return (
     <div className="libGrid libGrid--courses">
-      {courses.map((course) => {
-        const count =
-          mode === "pyq"
-            ? pyqs.filter((paper) => paper.course === course.code).length
-            : 0;
+      {data.courses.map((course) => {
+        const count = data.papers.filter(
+          (paper) =>
+            paper.kind === (mode === "pyq" ? "pyq" : "syllabus") &&
+            paper.course === course.code
+        ).length;
         return (
           <Link
             key={course.code}
@@ -101,10 +144,10 @@ function CourseCards({ mode }: { mode: Mode }) {
             </span>
             <span className="libCard_body">
               <strong>{course.name}</strong>
-              <span>{course.hint}</span>
-              {mode === "pyq" && (
-                <span className="libCard_meta">{count} papers total</span>
-              )}
+              <span>{courseHint(course.code)}</span>
+              <span className="libCard_meta">
+                {count} {mode === "pyq" ? "papers total" : "syllabus docs"}
+              </span>
             </span>
             <Icon name="arrow-right" size={20} className="libCard_arrow" />
           </Link>
@@ -114,25 +157,35 @@ function CourseCards({ mode }: { mode: Mode }) {
   );
 }
 
-function YearCards({ course }: { course: CourseCode }) {
+function YearCards({ course, data }: { course: string; data: PaperLibrary }) {
   return (
     <div className="libGrid">
-      {years.map((year) => (
-        <Link
-          key={year}
-          to={`/pyqs/${course.toLowerCase()}/${year}`}
-          className="libCard"
-        >
-          <span className="libCard_icon">
-            <Icon name="book" size={22} />
-          </span>
-          <span className="libCard_body">
-            <strong>{year}</strong>
-            <span>{papersInYear(course, year).length} papers</span>
-          </span>
-          <Icon name="chevron-right" size={19} className="libCard_arrow" />
-        </Link>
-      ))}
+      {data.years.map((row) => {
+        const count = data.papers.filter(
+          (paper) =>
+            paper.kind === "pyq" &&
+            paper.course === course &&
+            paper.year === row.year
+        ).length;
+        return (
+          <Link
+            key={row.year}
+            to={`/pyqs/${course.toLowerCase()}/${row.year}`}
+            className="libCard"
+          >
+            <span className="libCard_icon">
+              <Icon name="book" size={22} />
+            </span>
+            <span className="libCard_body">
+              <strong>{row.year}</strong>
+              <span>
+                {count} {count === 1 ? "paper" : "papers"}
+              </span>
+            </span>
+            <Icon name="chevron-right" size={19} className="libCard_arrow" />
+          </Link>
+        );
+      })}
     </div>
   );
 }
@@ -141,33 +194,39 @@ function SemesterCards({
   mode,
   course,
   year,
+  data,
 }: {
   mode: Mode;
-  course: CourseCode;
+  course: string;
   year?: number;
+  data: PaperLibrary;
 }) {
   return (
     <div className="libGrid libGrid--sem">
-      {semesters.map((semester) => {
-        const count =
-          mode === "pyq" && year
-            ? papersInYear(course, year).filter((paper) => paper.semester === semester.number)
-                .length
-            : 0;
+      {data.semesters.map((row) => {
+        const count = data.papers.filter(
+          (paper) =>
+            paper.kind === (mode === "pyq" ? "pyq" : "syllabus") &&
+            paper.course === course &&
+            (mode === "pyq" ? paper.year === year : true) &&
+            paper.semester === row.number
+        ).length;
         return (
           <Link
-            key={semester.number}
+            key={row.number}
             to={`/${mode === "pyq" ? "pyqs" : "syllabus"}/${course.toLowerCase()}/${
               mode === "pyq" ? `${year}/` : ""
-            }sem-${semester.number}`}
+            }sem-${row.number}`}
             className="libCard"
           >
             <span className="libCard_icon">
               <Icon name="grid" size={21} />
             </span>
             <span className="libCard_body">
-              <strong>{semester.label}</strong>
-              {mode === "pyq" && <span>{count} papers</span>}
+              <strong>{semesterLabel(row.number)}</strong>
+              <span>
+                {count} {mode === "pyq" ? "papers" : "syllabus docs"}
+              </span>
             </span>
             <Icon name="chevron-right" size={19} className="libCard_arrow" />
           </Link>
@@ -182,13 +241,15 @@ function SubjectCards({
   course,
   year,
   semester,
+  data,
 }: {
   mode: Mode;
-  course: CourseCode;
+  course: string;
   year?: number;
   semester: number;
+  data: PaperLibrary;
 }) {
-  const subjects = subjectsFor(course, semester);
+  const subjects = catalogFor(data, course, semester);
 
   if (subjects.length === 0) {
     return (
@@ -197,7 +258,7 @@ function SubjectCards({
           <Icon name="book" size={30} />
         </span>
         <h2>Is semester ke subjects abhi add nahi hue</h2>
-        <p>Thoda time do, ya apne course ka paper forum mein daal do.</p>
+        <p>Thoda time do. Admin naye subjects add kar raha hai.</p>
       </div>
     );
   }
@@ -205,10 +266,14 @@ function SubjectCards({
   return (
     <div className="libGrid">
       {subjects.map((subject) => {
-        const count =
-          mode === "pyq" && year
-            ? papersFor(course, year, semester, subject).length
-            : syllabusFor(course, semester, subject).length;
+        const count = data.papers.filter(
+          (paper) =>
+            paper.kind === (mode === "pyq" ? "pyq" : "syllabus") &&
+            paper.course === course &&
+            (mode === "pyq" ? paper.year === year : true) &&
+            paper.semester === semester &&
+            paper.subject.toLowerCase() === subject.toLowerCase()
+        ).length;
         const base =
           mode === "pyq"
             ? `/pyqs/${course.toLowerCase()}/${year}/sem-${semester}/${encodeURIComponent(subject)}`
@@ -222,9 +287,13 @@ function SubjectCards({
               <strong>{subject}</strong>
               <span>
                 {count > 0
-                  ? mode === "pyq"
-                    ? `${count} ${count === 1 ? "paper" : "papers"}`
-                    : `${count} ${count === 1 ? "syllabus link" : "syllabus links"}`
+                  ? `${count} ${
+                      mode === "pyq"
+                        ? count === 1
+                          ? "paper"
+                          : "papers"
+                        : "syllabus link"
+                    }`
                   : "Abhi kuch nahi"}
               </span>
             </span>
@@ -242,17 +311,23 @@ function PaperList({
   year,
   semester,
   subject,
+  data,
 }: {
   mode: Mode;
-  course: CourseCode;
+  course: string;
   year?: number;
   semester: number;
   subject: string;
+  data: PaperLibrary;
 }) {
-  const rows: (Paper | SyllabusDoc)[] =
-    mode === "pyq" && year
-      ? papersFor(course, year, semester, subject)
-      : syllabusFor(course, semester, subject);
+  const rows: Paper[] = data.papers.filter(
+    (paper) =>
+      paper.kind === (mode === "pyq" ? "pyq" : "syllabus") &&
+      paper.course === course &&
+      (mode === "pyq" ? paper.year === year : true) &&
+      paper.semester === semester &&
+      paper.subject.toLowerCase() === subject.toLowerCase()
+  );
 
   if (rows.length === 0) {
     return (
@@ -262,8 +337,8 @@ function PaperList({
         </span>
         <h2>Abhi tak is subject ka koi paper nahi hai</h2>
         <p>
-          {subject} ke {mode === "pyq" ? "PYQ" : "syllabus"} abhi upload nahi hue.
-          Baad mein wapas aana.
+          {subject} ke {mode === "pyq" ? "PYQ" : "syllabus"} abhi upload nahi
+          hue. Baad mein wapas aana.
         </p>
         <Link
           to={
@@ -284,7 +359,7 @@ function PaperList({
       {rows.map((paper) => {
         const meta =
           mode === "pyq"
-            ? `${paper.course} · ${year} · ${semesterLabel(semester)} · ${paper.subject}`
+            ? `${paper.course} · ${paper.year} · ${semesterLabel(semester)} · ${paper.subject}`
             : `${paper.course} · ${semesterLabel(semester)} · ${paper.subject}`;
         const inner = (
           <>
@@ -292,30 +367,35 @@ function PaperList({
               <Icon name={paper.type === "file" ? "book" : "external"} size={22} />
             </span>
             <span className="libPaper_body">
-              <strong>{paper.paperTitle}</strong>
+              <strong>{paper.title}</strong>
               <span className="libPaper_meta">{meta}</span>
               <span className="libPaper_tags">
-                <span className="libTag">{paper.type === "file" ? "PDF" : "Drive"}</span>
-                {isPlaceholder(paper.url) && (
+                <span className="libTag">
+                  {paper.type === "file" ? "PDF" : "Drive"}
+                </span>
+                <span className="libTag">{kindLabel(paper.kind)}</span>
+                {isPlaceholder(paper.drive_url) && (
                   <span className="libTag libTag--warn">PLACEHOLDER</span>
                 )}
               </span>
             </span>
             <span className="libPaper_cta">
-              {isPlaceholder(paper.url)
-                ? "Placeholder hai"
-                : paper.type === "file"
+              {paper.type === "file"
+                ? mode === "pyq"
                   ? "Paper kholo"
-                  : "Drive par kholo"}
+                  : "Syllabus kholo"
+                : "Drive par kholo"}
               <Icon name="arrow-right" size={17} />
             </span>
           </>
         );
 
-        return paper.type === "drive" && !isPlaceholder(paper.url) ? (
+        return paper.type === "drive" &&
+          paper.drive_url &&
+          !isPlaceholder(paper.drive_url) ? (
           <a
             key={paper.id}
-            href={paper.url}
+            href={paper.drive_url}
             target="_blank"
             rel="noopener noreferrer"
             className="libPaper"
@@ -340,12 +420,26 @@ export default function Library({ mode }: { mode: Mode }) {
     semester?: string;
     subject?: string;
   }>();
+  const { data, loading, error, reload } = usePublicLibrary();
 
   const root = mode === "pyq" ? "/pyqs" : "/syllabus";
-  const course = findCourse(params.course);
+  const course = data?.courses.find(
+    (entry) => entry.code.toLowerCase() === (params.course ?? "").toLowerCase()
+  );
   const year = params.year ? Number(params.year) : undefined;
-  const semester = parseSemester(params.semester);
-  const subjectParam = params.subject ? decodeURIComponent(params.subject) : undefined;
+  const yearExists = data?.years.some((entry) => entry.year === year) ?? false;
+  const semesterMatch = params.semester?.match(/^sem-(\d+)$/);
+  const semester = semesterMatch ? Number(semesterMatch[1]) : undefined;
+  const semesterExists =
+    data?.semesters.some((entry) => entry.number === semester) ?? false;
+  const subjectParam = params.subject
+    ? decodeURIComponent(params.subject)
+    : undefined;
+
+  if (loading && !data) return <LibraryLoading />;
+  if (error || !data) {
+    return <LibraryError message={error ?? "Data nahi aaya"} retry={reload} />;
+  }
 
   if (!course) {
     if (params.course) return <Missing mode={mode} />;
@@ -370,12 +464,22 @@ export default function Library({ mode }: { mode: Mode }) {
               : "Course chuno, phir semester aur subject. Syllabus seedha khulega."}
           </p>
         </header>
-        <CourseCards mode={mode} />
+        {data.courses.length === 0 ? (
+          <div className="libEmpty">
+            <span className="libEmpty_icon">
+              <Icon name="cap" size={30} />
+            </span>
+            <h2>Abhi koi course add nahi hua</h2>
+            <p>Admin pehla course add karega, phir yahan dikhega.</p>
+          </div>
+        ) : (
+          <CourseCards mode={mode} data={data} />
+        )}
       </div>
     );
   }
 
-  if (mode === "pyq" && (year === undefined || !years.includes(year))) {
+  if (mode === "pyq" && (year === undefined || !yearExists)) {
     if (params.year) return <Missing mode={mode} />;
     return (
       <div className="libPage">
@@ -395,17 +499,15 @@ export default function Library({ mode }: { mode: Mode }) {
           <h1>Year select karo</h1>
           <p>Kis saal ka paper chahiye? Year pe tap karo.</p>
         </header>
-        <YearCards course={course.code} />
+        <YearCards course={course.code} data={data} />
       </div>
     );
   }
 
-  if (semester === undefined) {
+  if (semester === undefined || !semesterExists) {
     if (params.semester) return <Missing mode={mode} />;
     const back =
-      mode === "pyq"
-        ? `/pyqs/${course.code.toLowerCase()}`
-        : "/syllabus";
+      mode === "pyq" ? `/pyqs/${course.code.toLowerCase()}` : "/syllabus";
     return (
       <div className="libPage">
         <Crumbs
@@ -417,7 +519,12 @@ export default function Library({ mode }: { mode: Mode }) {
               to: `${root}/${course.code.toLowerCase()}`,
             },
             ...(mode === "pyq" && year
-              ? [{ label: String(year), to: `/pyqs/${course.code.toLowerCase()}/${year}` }]
+              ? [
+                  {
+                    label: String(year),
+                    to: `/pyqs/${course.code.toLowerCase()}/${year}`,
+                  },
+                ]
               : []),
             { label: "Semester", to: "#" },
           ]}
@@ -432,7 +539,12 @@ export default function Library({ mode }: { mode: Mode }) {
           <h1>Semester chuno</h1>
           <p>Apna semester select karo. Uske baad subject aa jayega.</p>
         </header>
-        <SemesterCards mode={mode} course={course.code} year={year} />
+        <SemesterCards
+          mode={mode}
+          course={course.code}
+          year={year}
+          data={data}
+        />
       </div>
     );
   }
@@ -472,7 +584,8 @@ export default function Library({ mode }: { mode: Mode }) {
           <span className="eyebrow">
             <Icon name="book" size={16} />
             {course.name}
-            {mode === "pyq" && year ? ` · ${year}` : ""} · {semesterLabel(semester)}
+            {mode === "pyq" && year ? ` · ${year}` : ""} ·{" "}
+            {semesterLabel(semester)}
           </span>
           <h1>Subject chuno</h1>
           <p>Jis subject ka paper chahiye, uspe tap karo.</p>
@@ -482,20 +595,25 @@ export default function Library({ mode }: { mode: Mode }) {
           course={course.code}
           year={year}
           semester={semester}
+          data={data}
         />
       </div>
     );
   }
 
-  const knownSubject = subjectsFor(course.code, semester).find(
+  const knownSubject = catalogFor(data, course.code, semester).find(
     (entry) => entry.toLowerCase() === subjectParam.toLowerCase()
   );
   if (!knownSubject) return <Missing mode={mode} />;
 
-  const rows =
-    mode === "pyq" && year
-      ? papersFor(course.code, year, semester, knownSubject)
-      : syllabusFor(course.code, semester, knownSubject);
+  const rows = data.papers.filter(
+    (paper) =>
+      paper.kind === (mode === "pyq" ? "pyq" : "syllabus") &&
+      paper.course === course.code &&
+      (mode === "pyq" ? paper.year === year : true) &&
+      paper.semester === semester &&
+      paper.subject.toLowerCase() === knownSubject.toLowerCase()
+  );
 
   return (
     <div className="libPage">
@@ -524,7 +642,8 @@ export default function Library({ mode }: { mode: Mode }) {
         <span className="eyebrow">
           <Icon name="book" size={16} />
           {course.name}
-          {mode === "pyq" && year ? ` · ${year}` : ""} · {semesterLabel(semester)}
+          {mode === "pyq" && year ? ` · ${year}` : ""} ·{" "}
+          {semesterLabel(semester)}
         </span>
         <h1>{knownSubject}</h1>
         {rows.length > 0 && (
@@ -541,6 +660,7 @@ export default function Library({ mode }: { mode: Mode }) {
         year={year}
         semester={semester}
         subject={knownSubject}
+        data={data}
       />
     </div>
   );

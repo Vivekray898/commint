@@ -96,16 +96,16 @@ export default function UserMenu() {
           {isMod && (
             <>
               <div className="userMenu_sep" />
-              <Link to="/panel/moderator" role="menuitem">
+              <Link to="/moderator" role="menuitem">
                 <Icon name="shield" size={18} />
                 Moderation queue
               </Link>
             </>
           )}
           {isAdmin && (
-            <Link to="/panel/admin" role="menuitem">
+            <Link to="/admin" role="menuitem">
               <Icon name="settings" size={18} />
-              Admin settings
+              Admin panel
             </Link>
           )}
 

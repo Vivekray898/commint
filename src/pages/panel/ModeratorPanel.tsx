@@ -1,423 +1,243 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
+import Icon from "../../components/Icon";
 import { useAuth } from "../../auth/AuthProvider";
 import {
-  supabase,
-  type MemberRow,
-  type Reply,
-  type Report,
-  type TopicFlag,
-} from "../../lib/supabase";
-import { categories, findTopic, type Topic } from "../../seed";
-import Avatar from "../../components/Avatar";
-import { PanelShell, PanelBox, EmptyRow, StatusBadge } from "./shared";
-
-type FlagMap = Record<string, TopicFlag>;
-
-const allTopics: { topic: Topic; forumName: string }[] = categories.flatMap(
-  (category) =>
-    category.forums.flatMap((forum) =>
-      forum.topics.map((topic) => ({ topic, forumName: forum.name }))
-    )
-);
-
-function topicLabel(topicId: string) {
-  return findTopic(topicId)?.topic.title ?? topicId;
-}
-
-async function logAction(
-  actorId: string,
-  action: string,
-  targetType: string,
-  targetId: string,
-  detail?: string
-) {
-  await supabase
-    .from("mod_log")
-    .insert({
-      actor_id: actorId,
-      action,
-      target_type: targetType,
-      target_id: targetId,
-      detail: detail ?? null,
-    })
-    .then(() => undefined);
-}
+  deletePaperCompletely,
+  kindLabel,
+  loadPendingPapers,
+  rejectPaper,
+  semesterLabel,
+  setPaperStatus,
+  type Paper,
+} from "../../lib/papers";
+import {
+  PanelError,
+  PanelIntro,
+  PanelLoading,
+  PanelPage,
+  PanelStat,
+} from "./paperUi";
 
 export default function ModeratorPanel() {
-  const { session, profile } = useAuth();
-  const actorId = session?.user.id ?? "";
-
-  const [openCount, setOpenCount] = useState(0);
-  const [reports, setReports] = useState<Report[]>([]);
-  const [replies, setReplies] = useState<Reply[]>([]);
-  const [members, setMembers] = useState<MemberRow[]>([]);
-  const [flags, setFlags] = useState<FlagMap>({});
-  const [memberQuery, setMemberQuery] = useState("");
-  const [topicQuery, setTopicQuery] = useState("");
-  const [notice, setNotice] = useState<string | null>(null);
-
-  const load = async () => {
-    const [open, recentReports, recentReplies, memberList, flagRows] =
-      await Promise.all([
-        supabase
-          .from("reports")
-          .select("id", { count: "exact", head: true })
-          .eq("status", "open"),
-        supabase
-          .from("reports")
-          .select("*, reporter:profiles!reports_reporter_id_fkey(id, display_name)")
-          .order("created_at", { ascending: false })
-          .limit(25),
-        supabase
-          .from("replies")
-          .select(
-            "*, author:profiles!replies_author_id_fkey(id, display_name, avatar_url, role)"
-          )
-          .order("created_at", { ascending: false })
-          .limit(25),
-        supabase.rpc("list_members"),
-        supabase.from("topic_flags").select("*"),
-      ]);
-
-    if (typeof open.count === "number") setOpenCount(open.count);
-    if (recentReports.data) setReports(recentReports.data as Report[]);
-    if (recentReplies.data) setReplies(recentReplies.data as Reply[]);
-    if (memberList.data) setMembers(memberList.data as MemberRow[]);
-    if (flagRows.data) {
-      const map: FlagMap = {};
-      for (const row of flagRows.data as TopicFlag[]) map[row.topic_id] = row;
-      setFlags(map);
-    }
-  };
+  const { profile } = useAuth();
+  const [papers, setPapers] = useState<Paper[] | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [busyId, setBusyId] = useState<string | null>(null);
+  const [rejectingId, setRejectingId] = useState<string | null>(null);
+  const [reason, setReason] = useState("");
+  const [rejectError, setRejectError] = useState<string | null>(null);
 
   useEffect(() => {
-    void load();
+    loadPendingPapers()
+      .then(setPapers)
+      .catch((cause) =>
+        setError(cause instanceof Error ? cause.message : "Queue load nahi hui")
+      );
   }, []);
 
-  const flash = (message: string) => {
-    setNotice(message);
-    window.setTimeout(() => setNotice(null), 2600);
-  };
+  async function approve(paper: Paper) {
+    setBusyId(paper.id);
+    setError(null);
+    try {
+      await setPaperStatus(paper.id, "published");
+      setPapers((current) => (current ?? []).filter((row) => row.id !== paper.id));
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Approve nahi hua");
+    } finally {
+      setBusyId(null);
+    }
+  }
 
-  const resolveReport = async (report: Report, status: "resolved" | "dismissed") => {
-    const { error } = await supabase
-      .from("reports")
-      .update({
-        status,
-        resolved_by: actorId,
-        resolved_at: new Date().toISOString(),
-      })
-      .eq("id", report.id);
-    if (error) return flash(error.message);
-    await logAction(actorId, `report_${status}`, report.target_type, report.target_id, report.reason);
-    flash(status === "resolved" ? "Report solve ho gayi" : "Report skip kar di");
-    await load();
-  };
+  async function reject(paper: Paper) {
+    if (!profile?.id) return;
+    setBusyId(paper.id);
+    setRejectError(null);
+    try {
+      await rejectPaper(paper, reason, profile.id);
+      setPapers((current) => (current ?? []).filter((row) => row.id !== paper.id));
+      setRejectingId(null);
+      setReason("");
+    } catch (cause) {
+      setRejectError(cause instanceof Error ? cause.message : "Reject nahi hua");
+    } finally {
+      setBusyId(null);
+    }
+  }
 
-  const toggleHidden = async (reply: Reply) => {
-    const next = !reply.hidden;
-    const { error } = await supabase
-      .from("replies")
-      .update({ hidden: next })
-      .eq("id", reply.id);
-    if (error) return flash(error.message);
-    await logAction(actorId, next ? "reply_hide" : "reply_unhide", "reply", reply.id);
-    flash(next ? "Reply hide ho gaya" : "Reply wapas aa gaya");
-    await load();
-  };
-
-  const deleteReply = async (reply: Reply) => {
-    if (!window.confirm("Pakka delete karna hai? Wapas nahi aayega.")) return;
-    const { error } = await supabase.from("replies").delete().eq("id", reply.id);
-    if (error) return flash(error.message);
-    await logAction(actorId, "reply_delete", "reply", reply.id, reply.body.slice(0, 120));
-    flash("Reply delete ho gaya");
-    await load();
-  };
-
-  const setFlag = async (topicId: string, patch: Partial<TopicFlag>) => {
-    const current = flags[topicId];
-    const next: TopicFlag = {
-      topic_id: topicId,
-      pinned: patch.pinned ?? current?.pinned ?? false,
-      locked: patch.locked ?? current?.locked ?? false,
-      updated_by: actorId,
-      updated_at: new Date().toISOString(),
-    };
-    const { error } = await supabase.from("topic_flags").upsert(next);
-    if (error) return flash(error.message);
-    await logAction(
-      actorId,
-      patch.pinned !== undefined
-        ? patch.pinned
-          ? "topic_pin"
-          : "topic_unpin"
-        : patch.locked
-          ? "topic_lock"
-          : "topic_unlock",
-      "topic",
-      topicId
-    );
-    setFlags((prev) => ({ ...prev, [topicId]: next }));
-    flash(
-      patch.pinned !== undefined
-        ? patch.pinned
-          ? "Topic pin ho gaya"
-          : "Topic unpin ho gaya"
-        : patch.locked
-          ? "Topic lock ho gaya"
-          : "Topic unlock ho gaya"
-    );
-  };
-
-  const filteredMembers = useMemo(() => {
-    const q = memberQuery.trim().toLowerCase();
-    if (!q) return members;
-    return members.filter(
-      (m) =>
-        m.display_name.toLowerCase().includes(q) ||
-        (m.email ?? "").toLowerCase().includes(q)
-    );
-  }, [members, memberQuery]);
-
-  const filteredTopics = useMemo(() => {
-    const q = topicQuery.trim().toLowerCase();
-    const list = q
-      ? allTopics.filter(
-          (entry) =>
-            entry.topic.title.toLowerCase().includes(q) ||
-            entry.topic.id.toLowerCase().includes(q) ||
-            entry.forumName.toLowerCase().includes(q)
-        )
-      : allTopics;
-    return list.slice(0, 12);
-  }, [topicQuery]);
-
-  const visibleReplies = replies;
+  async function remove(paper: Paper) {
+    const ok = window.confirm(`"${paper.title}" queue se delete karna hai?`);
+    if (!ok) return;
+    setBusyId(paper.id);
+    setError(null);
+    try {
+      await deletePaperCompletely(paper);
+      setPapers((current) => (current ?? []).filter((row) => row.id !== paper.id));
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Delete nahi hua");
+    } finally {
+      setBusyId(null);
+    }
+  }
 
   return (
-    <PanelShell
-      title="Moderator panel"
-      subtitle="Reports, community replies, topic flags, aur member lookup — sab yahan."
+    <PanelPage
+      trail={[{ label: "Home", to: "/" }, { label: "Moderator" }]}
+      back="/"
     >
-      {notice && <div className="panelNotice">{notice}</div>}
-
-      <PanelBox heading="Queue" note="live count">
+      <PanelIntro
+        icon="shield"
+        eyebrow={`Moderator · ${profile?.display_name ?? "Moderator"}`}
+        title="Pending queue"
+        lede="Sirf naye submissions. Check karo, phir Approve ya Reject. Reject pe chhota reason likho."
+      >
         <div className="panelStats">
-          <div className="panelStat">
-            <strong>{openCount}</strong>
-            <span>{openCount === 1 ? "report baaki" : "reports baaki"}</span>
-          </div>
-          <div className="panelStat">
-            <strong>{replies.length}</strong>
-            <span>{replies.length === 1 ? "naya reply" : "naye replies"}</span>
-          </div>
-          <div className="panelStat">
-            <strong>{replies.filter((r) => r.hidden).length}</strong>
-            <span>hide kiye replies</span>
-          </div>
-          <div className="panelStat">
-            <strong>{members.length}</strong>
-            <span>{members.length === 1 ? "member mila" : "members mile"}</span>
-          </div>
+          <PanelStat label="Pending" value={papers?.length ?? 0} />
+          <PanelStat
+            label="Aaj aaye"
+            value={
+              papers?.filter((paper) => {
+                const today = new Date();
+                const created = new Date(paper.created_at);
+                return (
+                  created.getDate() === today.getDate() &&
+                  created.getMonth() === today.getMonth() &&
+                  created.getFullYear() === today.getFullYear()
+                );
+              }).length ?? 0
+            }
+          />
         </div>
-      </PanelBox>
+      </PanelIntro>
 
-      <PanelBox heading="Reports" note={`last ${reports.length}`}>
-        {reports.length === 0 ? (
-          <EmptyRow text="Koi report nahi hai — sab clear hai." />
-        ) : (
-          <ol className="panelList">
-            {reports.map((report) => (
-              <li className="panelRow" key={report.id}>
-                <div className="panelRow_main">
-                  <span className="panelRow_title">
-                    {report.target_type === "topic" ? (
-                      <Link to={`/topic/${report.target_id}`}>
-                        {topicLabel(report.target_id)}
-                      </Link>
-                    ) : (
-                      <Link to={`/topic/${report.target_id}`}>
-                        {topicLabel(report.target_id)} pe reply
-                      </Link>
-                    )}
+      {error && <p className="formError">{error}</p>}
+
+      {!papers ? (
+        <PanelLoading label="Queue load ho rahi hai…" />
+      ) : papers.length === 0 ? (
+        <div className="libEmpty">
+          <span className="libEmpty_icon">
+            <Icon name="check" size={30} />
+          </span>
+          <h1>Queue clear hai</h1>
+          <p>Abhi koi paper review ke liye nahi aaya. Baad mein dekho.</p>
+          <Link to="/pyqs" className="button button--primary">
+            Public papers dekho
+          </Link>
+        </div>
+      ) : (
+        <div className="panelList">
+          {papers.map((paper) => (
+            <article className="panelPaper" key={paper.id}>
+              <div className="panelPaper_main">
+                <div className="panelPaper_tags">
+                  <span className="panelStatus is-pending">Pending</span>
+                  <span className="libTag">{kindLabel(paper.kind)}</span>
+                  <span className="libTag">
+                    {paper.type === "file" ? "PDF" : "Drive"}
                   </span>
-                  <p className="panelRow_body">“{report.reason}”</p>
-                  <div className="panelRow_meta">
-                    {report.reporter?.display_name ?? "pata nahi"} ne bheji ·{" "}
-                    {new Date(report.created_at).toLocaleString()}
+                </div>
+                <strong>{paper.title}</strong>
+                <span className="panelPaper_meta">
+                  {paper.course}
+                  {paper.year ? ` · ${paper.year}` : ""} ·{" "}
+                  {semesterLabel(paper.semester)} · {paper.subject}
+                </span>
+                <span className="panelPaper_when">
+                  Bheja gaya: {new Date(paper.created_at).toLocaleDateString("en-IN")}
+                </span>
+              </div>
+
+              <div className="panelPaperActions">
+                <Link
+                  to={`/paper/${paper.id}`}
+                  className="button button--ghost button--sm"
+                >
+                  <Icon name="eye" size={15} />
+                  Dekho
+                </Link>
+                <Link
+                  to={`/moderator/${paper.id}/edit`}
+                  className="button button--ghost button--sm"
+                >
+                  <Icon name="edit" size={15} />
+                  Edit karo
+                </Link>
+                <button
+                  type="button"
+                  className="button button--primary button--sm"
+                  onClick={() => void approve(paper)}
+                  disabled={busyId === paper.id}
+                >
+                  <Icon name="check" size={15} />
+                  Approve
+                </button>
+                <button
+                  type="button"
+                  className="button button--ghost button--sm"
+                  onClick={() => {
+                    setRejectingId(paper.id);
+                    setReason("");
+                    setRejectError(null);
+                  }}
+                  disabled={busyId === paper.id}
+                >
+                  <Icon name="close" size={15} />
+                  Reject
+                </button>
+                <button
+                  type="button"
+                  className="button button--ghost button--sm panelDanger"
+                  onClick={() => void remove(paper)}
+                  disabled={busyId === paper.id}
+                >
+                  <Icon name="trash" size={15} />
+                  Delete
+                </button>
+              </div>
+
+              {rejectingId === paper.id && (
+                <div className="panelReject">
+                  <label className="field">
+                    <span className="field_label">Reason (Hinglish)</span>
+                    <input
+                      className="input"
+                      value={reason}
+                      onChange={(event) => setReason(event.target.value)}
+                      placeholder="Jaise: Galat link hai"
+                      maxLength={240}
+                      autoFocus
+                    />
+                  </label>
+                  <div className="panelReject_actions">
+                    <button
+                      type="button"
+                      className="button button--primary button--sm"
+                      onClick={() => void reject(paper)}
+                      disabled={busyId === paper.id || reason.trim().length < 3}
+                    >
+                      Reject pakka karo
+                    </button>
+                    <button
+                      type="button"
+                      className="button button--ghost button--sm"
+                      onClick={() => setRejectingId(null)}
+                    >
+                      Cancel
+                    </button>
                   </div>
+                  {rejectError && <p className="formError">{rejectError}</p>}
                 </div>
-                <div className="panelRow_actions">
-                  <StatusBadge status={report.status} />
-                  {report.status === "open" && (
-                    <>
-                      <button
-                        type="button"
-                        className="button button--primary button--sm"
-                        onClick={() => resolveReport(report, "resolved")}
-                      >
-                        Solve karo
-                      </button>
-                      <button
-                        type="button"
-                        className="button button--ghost button--sm"
-                        onClick={() => resolveReport(report, "dismissed")}
-                      >
-                        Skip karo
-                      </button>
-                    </>
-                  )}
-                </div>
-              </li>
-            ))}
-          </ol>
-        )}
-      </PanelBox>
+              )}
+            </article>
+          ))}
+        </div>
+      )}
 
-      <PanelBox heading="Replies" note="hide, wapas lao, delete">
-        {visibleReplies.length === 0 ? (
-          <EmptyRow text="Abhi tak koi community reply nahi hai." />
-        ) : (
-          <ol className="panelList">
-            {visibleReplies.map((reply) => (
-              <li
-                className={`panelRow${reply.hidden ? " panelRow--hidden" : ""}`}
-                key={reply.id}
-              >
-                <Avatar
-                  name={reply.author?.display_name ?? "?"}
-                  color={reply.author?.avatar_url ? "#6a329f" : "#62c4aa"}
-                  size={34}
-                />
-                <div className="panelRow_main">
-                  <span className="panelRow_title">
-                    <Link to={`/topic/${reply.topic_id}`}>
-                      {topicLabel(reply.topic_id)}
-                    </Link>
-                    {reply.hidden && <span className="pill pill--warn">hide hai</span>}
-                  </span>
-                  <p className="panelRow_body">{reply.body}</p>
-                  <div className="panelRow_meta">
-                    {reply.author?.display_name ?? "pata nahi"} ·{" "}
-                    {new Date(reply.created_at).toLocaleString()}
-                  </div>
-                </div>
-                <div className="panelRow_actions">
-                  <button
-                    type="button"
-                    className="postAction"
-                    onClick={() => toggleHidden(reply)}
-                  >
-                    {reply.hidden ? "Wapas dikhao" : "Hide karo"}
-                  </button>
-                  <button
-                    type="button"
-                    className="postAction postAction--danger"
-                    onClick={() => deleteReply(reply)}
-                  >
-                    Delete karo
-                  </button>
-                </div>
-              </li>
-            ))}
-          </ol>
-        )}
-      </PanelBox>
-
-      <PanelBox heading="Topics" note="pin / lock — 12 dikh rahe">
-        <input
-          type="search"
-          className="panelSearch"
-          placeholder="Title, id ya forum se topic dhundo…"
-          value={topicQuery}
-          onChange={(e) => setTopicQuery(e.target.value)}
-          aria-label="Topic dhundo"
-        />
-        <ol className="panelList">
-          {filteredTopics.map(({ topic, forumName }) => {
-            const flag = flags[topic.id];
-            return (
-              <li className="panelRow" key={topic.id}>
-                <div className="panelRow_main">
-                  <span className="panelRow_title">
-                    <Link to={`/topic/${topic.id}`}>{topic.title}</Link>
-                    {flag?.pinned && (
-                      <span className="pill pill--pin">
-                        pin kiya
-                      </span>
-                    )}
-                    {flag?.locked && (
-                      <span className="pill pill--danger">lock kiya</span>
-                    )}
-                  </span>
-                  <div className="panelRow_meta">{forumName}</div>
-                </div>
-                <div className="panelRow_actions">
-                  <button
-                    type="button"
-                    className={`button ${flag?.pinned ? "button--primary" : "button--ghost"} button--sm`}
-                    onClick={() => setFlag(topic.id, { pinned: !flag?.pinned })}
-                  >
-                    {flag?.pinned ? "Unpin karo" : "Pin karo"}
-                  </button>
-                  <button
-                    type="button"
-                    className={`button ${flag?.locked ? "button--primary" : "button--ghost"} button--sm`}
-                    onClick={() => setFlag(topic.id, { locked: !flag?.locked })}
-                  >
-                    {flag?.locked ? "Unlock karo" : "Lock karo"}
-                  </button>
-                </div>
-              </li>
-            );
-          })}
-        </ol>
-      </PanelBox>
-
-      <PanelBox heading="Members" note={`${filteredMembers.length} dikh rahe`}>
-        <input
-          type="search"
-          className="panelSearch"
-          placeholder="Naam ya email se member dhundo…"
-          value={memberQuery}
-          onChange={(e) => setMemberQuery(e.target.value)}
-          aria-label="Member dhundo"
-        />
-        <ol className="panelList">
-          {filteredMembers.length === 0 ? (
-            <EmptyRow text="Koi member match nahi hua." />
-          ) : (
-            filteredMembers.map((member) => (
-              <li className="panelRow" key={member.id}>
-                <Avatar
-                  name={member.display_name}
-                  color={member.avatar_url ? "#6a329f" : "#62c4aa"}
-                  size={34}
-                />
-                <div className="panelRow_main">
-                  <span className="panelRow_title">{member.display_name}</span>
-                  <div className="panelRow_meta">
-                    {member.email} · {new Date(member.created_at).toLocaleDateString()} se yahan
-                  </div>
-                </div>
-                <div className="panelRow_actions">
-                  <span className="pill pill--role">
-                    {member.role}
-                  </span>
-                  {member.banned && <span className="pill pill--danger">ban hai</span>}
-                </div>
-              </li>
-            ))
-          )}
-        </ol>
-      </PanelBox>
-
-      <p className="panelFootnote" style={{ fontSize: 12, marginTop: 4 }}>
-        {profile?.display_name} ke roop mein logged in — har action moderation log mein
-        jaata hai aur row-level security se enforce hota hai.
+      <p className="libHint panelHint">
+        <Icon name="lock" size={14} />
+        Moderator yahan sirf papers check karta hai. Roles aur settings admin ke paas hain.
       </p>
-    </PanelShell>
+    </PanelPage>
   );
 }

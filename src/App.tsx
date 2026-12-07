@@ -143,14 +143,23 @@ export default function App() {
     path.startsWith("/forum") ||
     path.startsWith("/topic") ||
     path === "/new";
-  const youActive = path.startsWith("/panel");
+  const youActive =
+    path.startsWith("/panel") ||
+    path.startsWith("/admin") ||
+    path.startsWith("/moderator");
   const youTo = session ? "/panel" : "/login";
   const isLibrary =
     path === "/pyqs" ||
     path.startsWith("/pyqs/") ||
     path === "/syllabus" ||
     path.startsWith("/syllabus/") ||
-    path.startsWith("/paper/");
+    path.startsWith("/paper/") ||
+    path === "/panel" ||
+    path.startsWith("/panel/") ||
+    path === "/admin" ||
+    path.startsWith("/admin/") ||
+    path === "/moderator" ||
+    path.startsWith("/moderator/");
 
   return (
     <div className="app">
@@ -240,8 +249,8 @@ export default function App() {
                     type="search"
                     value={query}
                     onChange={(event) => setQuery(event.target.value)}
-                    placeholder="Thread ya topic dhundo"
-                    aria-label="Commint par search karo"
+                    placeholder="Paper, subject ya course dhundo"
+                    aria-label="Paper, subject ya course search karo"
                   />
                   <kbd>/</kbd>
                 </form>
@@ -405,8 +414,8 @@ export default function App() {
               type="search"
               value={query}
               onChange={(event) => setQuery(event.target.value)}
-              placeholder="Thread ya topic dhundo"
-              aria-label="Commint par search karo"
+              placeholder="Paper, subject ya course dhundo"
+              aria-label="Paper, subject ya course search karo"
             />
             <button type="submit" className="button button--primary button--sm">
               Dhundo

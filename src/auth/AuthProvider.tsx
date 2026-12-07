@@ -71,7 +71,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
    */
   const loadProfile = useCallback(
     async (user: User) => {
-      const first = await fetchProfile(user.id);
+      let first = await fetchProfile(user.id);
+      // A brand new tab can ask before the auth token has reached the client.
+      // A short retry beats showing "profile load nahi hui" for a row that is
+      // already there.
+      for (let attempt = 0; attempt < 3 && !first.profile && !first.error; attempt++) {
+        await new Promise((resolve) => window.setTimeout(resolve, 250));
+        first = await fetchProfile(user.id);
+      }
       if (first.profile) {
         setProfile(first.profile);
         setProfileError(null);
@@ -98,8 +105,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         return;
       }
 
-      // A concurrent insert may have won; re-read before surfacing an error.
-      const retry = await fetchProfile(user.id);
+      // A concurrent insert may have won, or the auth token may have landed
+      // while we were writing. Re-read before surfacing an error.
+      let retry = await fetchProfile(user.id);
+      for (let attempt = 0; attempt < 3 && !retry.profile && !retry.error; attempt++) {
+        await new Promise((resolve) => window.setTimeout(resolve, 300));
+        retry = await fetchProfile(user.id);
+      }
       if (retry.profile) {
         setProfile(retry.profile);
         setProfileError(null);
