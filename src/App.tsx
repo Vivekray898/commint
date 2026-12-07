@@ -12,6 +12,31 @@ import { supabase } from "./lib/supabase";
 const DEFAULT_ANNOUNCEMENT =
   "Naye ho? Pehle community rules padh lo, phir post karo.";
 
+// One setting read for the whole session (and one shared promise so
+// StrictMode's double mount cannot fire it twice).
+let announcementCache: string | null = null;
+let announcementInflight: Promise<string | null> | null = null;
+
+async function loadAnnouncement(): Promise<string | null> {
+  if (announcementCache) return announcementCache;
+  if (announcementInflight) return announcementInflight;
+  announcementInflight = (async () => {
+    const { data } = await supabase
+      .from("site_settings")
+      .select("value")
+      .eq("key", "announcement")
+      .maybeSingle();
+    const value = (data?.value as string | undefined) ?? null;
+    if (value) announcementCache = value;
+    return value;
+  })();
+  try {
+    return await announcementInflight;
+  } finally {
+    announcementInflight = null;
+  }
+}
+
 const drawerPrimary = [
   { to: "/", label: "Home", icon: "home" as const },
   { to: "/pyqs", label: "PYQs", icon: "book" as const },
@@ -48,18 +73,13 @@ export default function App() {
 
   useEffect(() => {
     let alive = true;
-    (async () => {
-      try {
-        const { data } = await supabase
-          .from("site_settings")
-          .select("value")
-          .eq("key", "announcement")
-          .maybeSingle();
-        if (alive && data?.value) setAnnouncement(data.value);
-      } catch {
+    loadAnnouncement()
+      .then((value) => {
+        if (alive && value) setAnnouncement(value);
+      })
+      .catch(() => {
         /* keep the default copy if the settings table is unreachable */
-      }
-    })();
+      });
     return () => {
       alive = false;
     };

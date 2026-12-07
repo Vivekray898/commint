@@ -5,8 +5,7 @@ import Avatar from "../components/Avatar";
 import Icon from "../components/Icon";
 import { timeAgo } from "../lib/format";
 import { searchTopics } from "../lib/topics";
-import { usePublicLibrary } from "../lib/usePaperLibrary";
-import { semesterLabel, type Paper } from "../lib/papers";
+import { searchPublicPapers, semesterLabel, type PaperListItem } from "../lib/papers";
 import { categories, fmtCount } from "../seed";
 import type { DbTopic } from "../lib/supabase";
 
@@ -36,61 +35,41 @@ function Highlight({ text, needle }: { text: string; needle: string }) {
   );
 }
 
-function paperMatches(paper: Paper, needle: string): boolean {
-  const haystack = [
-    paper.title,
-    paper.subject,
-    paper.course,
-    paper.year ? String(paper.year) : "syllabus",
-    semesterLabel(paper.semester),
-    paper.kind,
-  ]
-    .join(" ")
-    .toLowerCase();
-  return needle
-    .split(/\s+/)
-    .filter(Boolean)
-    .every((part) => haystack.includes(part));
-}
-
 export default function Search() {
   const [params] = useSearchParams();
   const navigate = useNavigate();
   const q = (params.get("q") ?? "").trim();
   const needle = q.toLowerCase();
-  const { data } = usePublicLibrary();
   const [live, setLive] = useState<DbTopic[]>([]);
+  const [paperResults, setPaperResults] = useState<PaperListItem[]>([]);
   const [searching, setSearching] = useState(false);
 
+  // 500ms debounce: one request after typing stops, never one per keystroke.
   useEffect(() => {
     if (!q) {
       setLive([]);
+      setPaperResults([]);
       return;
     }
     let alive = true;
     setSearching(true);
-    searchTopics(q).then((rows) => {
-      if (!alive) return;
-      setLive(rows);
-      setSearching(false);
-    });
+    const timer = window.setTimeout(() => {
+      Promise.all([searchTopics(q), searchPublicPapers(q)])
+        .then(([topics, papers]) => {
+          if (!alive) return;
+          setLive(topics);
+          setPaperResults(papers);
+          setSearching(false);
+        })
+        .catch(() => {
+          if (alive) setSearching(false);
+        });
+    }, 500);
     return () => {
       alive = false;
+      window.clearTimeout(timer);
     };
   }, [q]);
-
-  const paperResults = useMemo<Paper[]>(() => {
-    if (!needle || !data) return [];
-    return data.papers
-      .filter((paper) => paperMatches(paper, needle))
-      .sort((a, b) => {
-        const aTitle = a.title.toLowerCase().includes(needle) ? 0 : 1;
-        const bTitle = b.title.toLowerCase().includes(needle) ? 0 : 1;
-        if (aTitle !== bTitle) return aTitle - bTitle;
-        return a.title.localeCompare(b.title);
-      })
-      .slice(0, 30);
-  }, [needle, data]);
 
   const results = useMemo<Hit[]>(() => {
     if (!q) return [];

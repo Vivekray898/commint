@@ -5,6 +5,7 @@ import Icon from "../components/Icon";
 import { useAuth } from "../auth/AuthProvider";
 import { supabase } from "../lib/supabase";
 import { categories, findForum } from "../seed";
+import { invalidateTopicCache } from "../lib/topics";
 
 const DRAFT_KEY = "commint-topic-draft";
 const DRAFT_TTL = 7 * 24 * 60 * 60 * 1000;
@@ -153,6 +154,7 @@ export default function NewDiscussion() {
     } catch {
       // Ignore: the discussion is already published.
     }
+    invalidateTopicCache();
     navigate(`/topic/${(data as { id: string }).id}`);
   };
 

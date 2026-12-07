@@ -9,7 +9,7 @@ import {
   isPdfFile,
   isPlaceholder,
   kindLabel,
-  loadPublicLibrary,
+  loadPaperMeta,
   removeStoredFile,
   semesterLabel,
   statusLabel,
@@ -17,7 +17,7 @@ import {
   uploadPaperFile,
   type Paper,
   type PaperKind,
-  type PaperLibrary,
+  type PaperLibraryMeta,
   type PaperStatus,
   type PaperType,
 } from "../../lib/papers";
@@ -293,7 +293,7 @@ export function PaperForm({
 }) {
   const navigate = useNavigate();
   const { session } = useAuth();
-  const [catalog, setCatalog] = useState<PaperLibrary | null>(null);
+  const [catalog, setCatalog] = useState<PaperLibraryMeta | null>(null);
   const [catalogError, setCatalogError] = useState<string | null>(null);
   const [kind, setKind] = useState<PaperKind>(paper?.kind ?? "pyq");
   const [course, setCourse] = useState(paper?.course ?? "BA");
@@ -314,7 +314,7 @@ export function PaperForm({
 
   useEffect(() => {
     let alive = true;
-    loadPublicLibrary(true)
+    loadPaperMeta(true)
       .then((data) => {
         if (!alive) return;
         setCatalog(data);

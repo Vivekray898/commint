@@ -6,7 +6,7 @@ import Icon from "../components/Icon";
 import RolePill from "../components/RolePill";
 import { useAuth } from "../auth/AuthProvider";
 import { timeAgo } from "../lib/format";
-import { fetchTopic } from "../lib/topics";
+import { fetchTopic, invalidateTopicCache } from "../lib/topics";
 import {
   ROLE_RANK,
   supabase,
@@ -156,13 +156,17 @@ export default function Topic() {
       supabase
         .from("replies")
         .select(
-          "*, author:profiles!replies_author_id_fkey(id, display_name, avatar_url, role)"
+          "id,topic_id,author_id,body,hidden,created_at,updated_at,author:profiles!replies_author_id_fkey(id, display_name, avatar_url, role)"
         )
         .eq("topic_id", topicId)
         .order("created_at", { ascending: true }),
-      supabase.from("topic_flags").select("*").eq("topic_id", topicId).maybeSingle(),
+      supabase
+        .from("topic_flags")
+        .select("topic_id,pinned,locked,updated_by,updated_at")
+        .eq("topic_id", topicId)
+        .maybeSingle(),
     ]);
-    if (replyRows.data) setDbReplies(replyRows.data as Reply[]);
+    if (replyRows.data) setDbReplies(replyRows.data as unknown as Reply[]);
     setFlag((flagRow.data as TopicFlag | null) ?? null);
   }, [topicId]);
 
@@ -312,6 +316,7 @@ export default function Topic() {
     setPosting(false);
     if (error) return setPostError(error.message);
     setDraft("");
+    invalidateTopicCache();
     await loadLive();
   };
 
@@ -322,6 +327,7 @@ export default function Topic() {
       .eq("id", id);
     if (!error) {
       setEditingId(null);
+      invalidateTopicCache();
       await loadLive();
     }
   };
@@ -329,7 +335,10 @@ export default function Topic() {
   const removeReply = async (id: string) => {
     if (!window.confirm("Yeh reply delete karni hai? Wapas nahi aayegi.")) return;
     const { error } = await supabase.from("replies").delete().eq("id", id);
-    if (!error) await loadLive();
+    if (!error) {
+      invalidateTopicCache();
+      await loadLive();
+    }
   };
 
   const toggleHidden = async (reply: Reply) => {
@@ -337,7 +346,10 @@ export default function Topic() {
       .from("replies")
       .update({ hidden: !reply.hidden })
       .eq("id", reply.id);
-    if (!error) await loadLive();
+    if (!error) {
+      invalidateTopicCache();
+      await loadLive();
+    }
   };
 
   const toggleSave = async () => {

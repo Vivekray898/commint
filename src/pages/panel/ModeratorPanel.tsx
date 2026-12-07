@@ -5,11 +5,12 @@ import { useAuth } from "../../auth/AuthProvider";
 import {
   deletePaperCompletely,
   kindLabel,
+  loadAdminStats,
   loadPendingPapers,
   rejectPaper,
   semesterLabel,
   setPaperStatus,
-  type Paper,
+  type AdminPaperRow,
 } from "../../lib/papers";
 import {
   PanelError,
@@ -21,27 +22,57 @@ import {
 
 export default function ModeratorPanel() {
   const { profile } = useAuth();
-  const [papers, setPapers] = useState<Paper[] | null>(null);
+  const [papers, setPapers] = useState<AdminPaperRow[] | null>(null);
+  const [total, setTotal] = useState(0);
+  const [stats, setStats] = useState<{ pending: number; pendingToday: number } | null>(
+    null
+  );
   const [error, setError] = useState<string | null>(null);
+  const [loadingMore, setLoadingMore] = useState(false);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [rejectingId, setRejectingId] = useState<string | null>(null);
   const [reason, setReason] = useState("");
   const [rejectError, setRejectError] = useState<string | null>(null);
 
   useEffect(() => {
-    loadPendingPapers()
-      .then(setPapers)
-      .catch((cause) =>
-        setError(cause instanceof Error ? cause.message : "Queue load nahi hui")
-      );
+    let alive = true;
+    Promise.all([loadPendingPapers(0), loadAdminStats()])
+      .then(([page, nextStats]) => {
+        if (!alive) return;
+        setPapers(page.papers);
+        setTotal(page.total);
+        setStats(nextStats);
+      })
+      .catch((cause) => {
+        if (!alive) return;
+        setError(cause instanceof Error ? cause.message : "Queue load nahi hui");
+      });
+    return () => {
+      alive = false;
+    };
   }, []);
 
-  async function approve(paper: Paper) {
+  async function loadMore() {
+    if (!papers || papers.length >= total || loadingMore) return;
+    setLoadingMore(true);
+    try {
+      const page = await loadPendingPapers(papers.length);
+      setPapers((current) => [...(current ?? []), ...page.papers]);
+      setTotal(page.total);
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Queue load nahi hui");
+    } finally {
+      setLoadingMore(false);
+    }
+  }
+
+  async function approve(paper: AdminPaperRow) {
     setBusyId(paper.id);
     setError(null);
     try {
       await setPaperStatus(paper.id, "published");
       setPapers((current) => (current ?? []).filter((row) => row.id !== paper.id));
+      setTotal((current) => Math.max(0, current - 1));
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Approve nahi hua");
     } finally {
@@ -49,13 +80,14 @@ export default function ModeratorPanel() {
     }
   }
 
-  async function reject(paper: Paper) {
+  async function reject(paper: AdminPaperRow) {
     if (!profile?.id) return;
     setBusyId(paper.id);
     setRejectError(null);
     try {
       await rejectPaper(paper, reason, profile.id);
       setPapers((current) => (current ?? []).filter((row) => row.id !== paper.id));
+      setTotal((current) => Math.max(0, current - 1));
       setRejectingId(null);
       setReason("");
     } catch (cause) {
@@ -65,7 +97,7 @@ export default function ModeratorPanel() {
     }
   }
 
-  async function remove(paper: Paper) {
+  async function remove(paper: AdminPaperRow) {
     const ok = window.confirm(`"${paper.title}" queue se delete karna hai?`);
     if (!ok) return;
     setBusyId(paper.id);
@@ -73,6 +105,7 @@ export default function ModeratorPanel() {
     try {
       await deletePaperCompletely(paper);
       setPapers((current) => (current ?? []).filter((row) => row.id !== paper.id));
+      setTotal((current) => Math.max(0, current - 1));
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Delete nahi hua");
     } finally {
@@ -92,21 +125,8 @@ export default function ModeratorPanel() {
         lede="Sirf naye submissions. Check karo, phir Approve ya Reject. Reject pe chhota reason likho."
       >
         <div className="panelStats">
-          <PanelStat label="Pending" value={papers?.length ?? 0} />
-          <PanelStat
-            label="Aaj aaye"
-            value={
-              papers?.filter((paper) => {
-                const today = new Date();
-                const created = new Date(paper.created_at);
-                return (
-                  created.getDate() === today.getDate() &&
-                  created.getMonth() === today.getMonth() &&
-                  created.getFullYear() === today.getFullYear()
-                );
-              }).length ?? 0
-            }
-          />
+          <PanelStat label="Pending" value={stats?.pending ?? 0} />
+          <PanelStat label="Aaj aaye" value={stats?.pendingToday ?? 0} />
         </div>
       </PanelIntro>
 
@@ -126,6 +146,7 @@ export default function ModeratorPanel() {
           </Link>
         </div>
       ) : (
+        <>
         <div className="panelList">
           {papers.map((paper) => (
             <article className="panelPaper" key={paper.id}>
@@ -232,6 +253,19 @@ export default function ModeratorPanel() {
             </article>
           ))}
         </div>
+        {papers.length < total && (
+          <div className="panelFootLinks">
+            <button
+              type="button"
+              className="button button--ghost"
+              onClick={() => void loadMore()}
+              disabled={loadingMore}
+            >
+              {loadingMore ? "Load ho raha hai…" : "Aur pending papers"}
+            </button>
+          </div>
+        )}
+        </>
       )}
 
       <p className="libHint panelHint">

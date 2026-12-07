@@ -5,9 +5,8 @@ import { categories } from "../seed";
 
 export default function Home() {
   const { data } = usePublicLibrary();
-  const papers = data?.papers.filter((paper) => paper.kind === "pyq").length ?? 0;
-  const syllabus =
-    data?.papers.filter((paper) => paper.kind === "syllabus").length ?? 0;
+  const papers = data?.stats.papers ?? 0;
+  const syllabus = data?.stats.syllabus ?? 0;
   const courseCount = data?.courses.length ?? 0;
   const yearCount = data?.years.length ?? 0;
 

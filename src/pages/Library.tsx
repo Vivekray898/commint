@@ -1,3 +1,4 @@
+import { useMemo } from "react";
 import { Link, useParams } from "react-router-dom";
 import Icon from "../components/Icon";
 import { usePublicLibrary } from "../lib/usePaperLibrary";
@@ -6,32 +7,14 @@ import {
   courseHint,
   isPlaceholder,
   kindLabel,
+  paperCount,
   semesterLabel,
-  type Paper,
   type PaperLibrary,
+  type PaperListItem,
 } from "../lib/papers";
 
 type Mode = "pyq" | "syllabus";
 type Crumb = { label: string; to: string };
-
-/** One matcher for card counts and the paper list, so they can never disagree. */
-function matchesPaper(
-  paper: Paper,
-  mode: Mode,
-  course: string,
-  year?: number,
-  semester?: number,
-  subject?: string
-): boolean {
-  if (paper.kind !== (mode === "pyq" ? "pyq" : "syllabus")) return false;
-  if (paper.course.toLowerCase() !== course.toLowerCase()) return false;
-  if (mode === "pyq" && year !== undefined && paper.year !== year) return false;
-  if (semester !== undefined && paper.semester !== semester) return false;
-  if (subject && paper.subject.trim().toLowerCase() !== subject.trim().toLowerCase()) {
-    return false;
-  }
-  return true;
-}
 
 function Crumbs({ trail }: { trail: Crumb[] }) {
   return (
@@ -147,9 +130,10 @@ function CourseCards({ mode, data }: { mode: Mode; data: PaperLibrary }) {
   return (
     <div className="libGrid libGrid--courses">
       {data.courses.map((course) => {
-        const count = data.papers.filter((paper) =>
-          matchesPaper(paper, mode, course.code)
-        ).length;
+        const count = paperCount(data, {
+          kind: mode === "pyq" ? "pyq" : "syllabus",
+          course: course.code,
+        });
         return (
           <Link
             key={course.code}
@@ -178,9 +162,11 @@ function YearCards({ course, data }: { course: string; data: PaperLibrary }) {
   return (
     <div className="libGrid">
       {data.years.map((row) => {
-        const count = data.papers.filter((paper) =>
-          matchesPaper(paper, "pyq", course, row.year)
-        ).length;
+        const count = paperCount(data, {
+          kind: "pyq",
+          course,
+          year: row.year,
+        });
         return (
           <Link
             key={row.year}
@@ -218,9 +204,12 @@ function SemesterCards({
   return (
     <div className="libGrid libGrid--sem">
       {data.semesters.map((row) => {
-        const count = data.papers.filter((paper) =>
-          matchesPaper(paper, mode, course, year, row.number)
-        ).length;
+        const count = paperCount(data, {
+          kind: mode === "pyq" ? "pyq" : "syllabus",
+          course,
+          year,
+          semester: row.number,
+        });
         return (
           <Link
             key={row.number}
@@ -276,9 +265,13 @@ function SubjectCards({
   return (
     <div className="libGrid">
       {subjects.map((subject) => {
-        const count = data.papers.filter((paper) =>
-          matchesPaper(paper, mode, course, year, semester, subject)
-        ).length;
+        const count = paperCount(data, {
+          kind: mode === "pyq" ? "pyq" : "syllabus",
+          course,
+          year,
+          semester,
+          subject,
+        });
         const base =
           mode === "pyq"
             ? `/pyqs/${course.toLowerCase()}/${year}/sem-${semester}/${encodeURIComponent(subject)}`
@@ -327,9 +320,7 @@ function PaperList({
   subject: string;
   data: PaperLibrary;
 }) {
-  const rows: Paper[] = data.papers.filter((paper) =>
-    matchesPaper(paper, mode, course, year, semester, subject)
-  );
+  const rows: PaperListItem[] = data.papers;
 
   if (rows.length === 0) {
     return (
@@ -426,19 +417,33 @@ export default function Library({ mode }: { mode: Mode }) {
     semester?: string;
     subject?: string;
   }>();
-  const { data, loading, error, reload } = usePublicLibrary();
+  const courseParam = params.course;
+  const semesterMatch = params.semester?.match(/^sem-(\d+)$/);
+  const semester = semesterMatch ? Number(semesterMatch[1]) : undefined;
+  const yearParam = params.year ? Number(params.year) : undefined;
+  const subjectParam = params.subject;
+
+  const filter = useMemo(() => {
+    if (!courseParam || semester === undefined || !subjectParam) return null;
+    return {
+      kind: (mode === "pyq" ? "pyq" : "syllabus") as "pyq" | "syllabus",
+      course: courseParam.toUpperCase(),
+      year: mode === "pyq" ? yearParam : undefined,
+      semester,
+      subject: subjectParam,
+    };
+  }, [courseParam, mode, semester, subjectParam, yearParam]);
+
+  const { data, loading, error, reload } = usePublicLibrary(filter);
 
   const root = mode === "pyq" ? "/pyqs" : "/syllabus";
   const course = data?.courses.find(
     (entry) => entry.code.toLowerCase() === (params.course ?? "").toLowerCase()
   );
-  const year = params.year ? Number(params.year) : undefined;
+  const year = yearParam;
   const yearExists = data?.years.some((entry) => entry.year === year) ?? false;
-  const semesterMatch = params.semester?.match(/^sem-(\d+)$/);
-  const semester = semesterMatch ? Number(semesterMatch[1]) : undefined;
   const semesterExists =
     data?.semesters.some((entry) => entry.number === semester) ?? false;
-  const subjectParam = params.subject;
 
   if (loading && !data) return <LibraryLoading />;
   if (error || !data) {
@@ -610,9 +615,7 @@ export default function Library({ mode }: { mode: Mode }) {
   );
   if (!knownSubject) return <Missing mode={mode} />;
 
-  const rows = data.papers.filter((paper) =>
-    matchesPaper(paper, mode, course.code, year, semester, knownSubject)
-  );
+  const rows = data.papers;
 
   return (
     <div className="libPage">

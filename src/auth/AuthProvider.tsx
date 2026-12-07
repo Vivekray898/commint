@@ -8,8 +8,14 @@ import {
 } from "react";
 import type { Session, User } from "@supabase/supabase-js";
 import { supabase, type Profile } from "../lib/supabase";
+import { clearPrivateDataCache } from "../lib/papers";
 
 const PROFILE_COLUMNS = "id, display_name, avatar_url, role, banned, created_at";
+
+// Profile rows are stable for a session. Caching them here means the router,
+// token refresh, and StrictMode remounts cannot trigger another query.
+const profileCache = new Map<string, Profile>();
+const profileInflight = new Map<string, Promise<{ profile: Profile | null; error: string | null }>>();
 
 type AuthValue = {
   session: Session | null;
@@ -54,13 +60,29 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [profileError, setProfileError] = useState<string | null>(null);
 
   const fetchProfile = useCallback(async (userId: string) => {
-    const { data, error } = await supabase
-      .from("profiles")
-      .select(PROFILE_COLUMNS)
-      .eq("id", userId)
-      .maybeSingle();
-    if (error) return { profile: null, error: error.message };
-    return { profile: (data as Profile | null) ?? null, error: null };
+    const cached = profileCache.get(userId);
+    if (cached) return { profile: cached, error: null };
+    const running = profileInflight.get(userId);
+    if (running) return running;
+
+    const pending = (async () => {
+      const { data, error } = await supabase
+        .from("profiles")
+        .select(PROFILE_COLUMNS)
+        .eq("id", userId)
+        .maybeSingle();
+      if (error) return { profile: null, error: error.message };
+      const profile = (data as Profile | null) ?? null;
+      if (profile) profileCache.set(userId, profile);
+      return { profile, error: null };
+    })();
+
+    profileInflight.set(userId, pending);
+    try {
+      return await pending;
+    } finally {
+      profileInflight.delete(userId);
+    }
   }, []);
 
   /**
@@ -80,6 +102,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         first = await fetchProfile(user.id);
       }
       if (first.profile) {
+        profileCache.set(user.id, first.profile);
         setProfile(first.profile);
         setProfileError(null);
         return;
@@ -100,6 +123,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         .single();
 
       if (created) {
+        profileCache.set(user.id, created as Profile);
         setProfile(created as Profile);
         setProfileError(null);
         return;
@@ -113,6 +137,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         retry = await fetchProfile(user.id);
       }
       if (retry.profile) {
+        profileCache.set(user.id, retry.profile);
         setProfile(retry.profile);
         setProfileError(null);
         return;
@@ -133,6 +158,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         if (next) {
           await loadProfile(next.user);
         } else {
+          profileCache.clear();
+          profileInflight.clear();
+          clearPrivateDataCache();
           setProfile(null);
           setProfileError(null);
         }
@@ -208,6 +236,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const signOut = useCallback(async () => {
     await supabase.auth.signOut();
+    profileCache.clear();
+    profileInflight.clear();
+    clearPrivateDataCache();
     setSession(null);
     setProfile(null);
     setProfileError(null);
@@ -241,6 +272,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         .update(update)
         .eq("id", user.id);
       if (error) return error.message;
+      profileCache.delete(user.id);
       await loadProfile(user);
       return null;
     },

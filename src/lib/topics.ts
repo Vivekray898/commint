@@ -1,7 +1,22 @@
 import { supabase, type DbTopic } from "./supabase";
 
-const SELECT =
-  "*, author:profiles!topics_author_id_fkey(id, display_name, avatar_url, role)";
+const TOPIC_COLUMNS =
+  "id,category_slug,forum_slug,author_id,title,body,views,created_at,updated_at";
+
+const SELECT = `${TOPIC_COLUMNS}, author:profiles!topics_author_id_fkey(id, display_name, avatar_url, role)`;
+
+const listCache = new Map<string, DbTopic[]>();
+const listInflight = new Map<string, Promise<DbTopic[]>>();
+const singleCache = new Map<string, DbTopic | null>();
+const singleInflight = new Map<string, Promise<DbTopic | null>>();
+
+/** Call after a topic/reply write so the next read is fresh. */
+export function invalidateTopicCache(): void {
+  listCache.clear();
+  listInflight.clear();
+  singleCache.clear();
+  singleInflight.clear();
+}
 
 /** `replies.topic_id` is text (seed threads use ids like `t-101`), so there is
  *  no foreign key for PostgREST to embed a count through. Count them in one
@@ -24,64 +39,102 @@ async function withReplyCounts(rows: DbTopic[]): Promise<DbTopic[]> {
   }));
 }
 
+async function readList(
+  key: string,
+  run: () => Promise<DbTopic[]>
+): Promise<DbTopic[]> {
+  const cached = listCache.get(key);
+  if (cached) return cached;
+  const running = listInflight.get(key);
+  if (running) return running;
+
+  const pending = (async () => {
+    const rows = await run();
+    listCache.set(key, rows);
+    return rows;
+  })();
+  listInflight.set(key, pending);
+  try {
+    return await pending;
+  } finally {
+    listInflight.delete(key);
+  }
+}
+
 /** Discussions are newest first. Failed reads return an empty list so the
  *  seeded forum index still renders if the community tables are unavailable. */
 export async function fetchForumTopics(forumSlug: string): Promise<DbTopic[]> {
-  const { data, error } = await supabase
-    .from("topics")
-    .select(SELECT)
-    .eq("forum_slug", forumSlug)
-    .order("created_at", { ascending: false })
-    .limit(60);
-  if (error || !data) return [];
-  return withReplyCounts(data as unknown as DbTopic[]);
+  return readList(`forum:${forumSlug}`, async () => {
+    const { data, error } = await supabase
+      .from("topics")
+      .select(SELECT)
+      .eq("forum_slug", forumSlug)
+      .order("created_at", { ascending: false })
+      .limit(60);
+    if (error || !data) return [];
+    return withReplyCounts(data as unknown as DbTopic[]);
+  });
 }
 
 export async function fetchLatestTopics(limit = 6): Promise<DbTopic[]> {
-  const { data, error } = await supabase
-    .from("topics")
-    .select(SELECT)
-    .order("created_at", { ascending: false })
-    .limit(limit);
-  if (error || !data) return [];
-  return withReplyCounts(data as unknown as DbTopic[]);
+  return readList(`latest:${limit}`, async () => {
+    const { data, error } = await supabase
+      .from("topics")
+      .select(SELECT)
+      .order("created_at", { ascending: false })
+      .limit(limit);
+    if (error || !data) return [];
+    return withReplyCounts(data as unknown as DbTopic[]);
+  });
 }
 
 export async function fetchTopic(id: string): Promise<DbTopic | null> {
-  const { data, error } = await supabase
-    .from("topics")
-    .select(SELECT)
-    .eq("id", id)
-    .maybeSingle();
-  if (error || !data) return null;
-  const [withCounts] = await withReplyCounts([data as unknown as DbTopic]);
-  return withCounts ?? null;
+  if (singleCache.has(id)) return singleCache.get(id) ?? null;
+  const running = singleInflight.get(id);
+  if (running) return running;
+
+  const pending = (async () => {
+    const { data, error } = await supabase
+      .from("topics")
+      .select(SELECT)
+      .eq("id", id)
+      .maybeSingle();
+    if (error || !data) {
+      singleCache.set(id, null);
+      return null;
+    }
+    const [withCounts] = await withReplyCounts([data as unknown as DbTopic]);
+    const topic = withCounts ?? null;
+    singleCache.set(id, topic);
+    return topic;
+  })();
+
+  singleInflight.set(id, pending);
+  try {
+    return await pending;
+  } finally {
+    singleInflight.delete(id);
+  }
 }
 
 export async function searchTopics(term: string): Promise<DbTopic[]> {
-  const needle = `%${term.replace(/[%_\\]/g, "\\$&")}%`;
-  const [byTitle, byBody] = await Promise.all([
-    supabase
+  const clean = term
+    .trim()
+    .replace(/[,()%_\\]/g, " ")
+    .replace(/\s+/g, " ");
+  if (!clean) return [];
+
+  return readList(`search:${clean.toLowerCase()}`, async () => {
+    // One request for both title and body instead of two identical scans.
+    const { data, error } = await supabase
       .from("topics")
       .select(SELECT)
-      .ilike("title", needle)
+      .or(`title.ilike.%${clean}%,body.ilike.%${clean}%`)
       .order("created_at", { ascending: false })
-      .limit(20),
-    supabase
-      .from("topics")
-      .select(SELECT)
-      .ilike("body", needle)
-      .order("created_at", { ascending: false })
-      .limit(20),
-  ]);
-  const merged = new Map<string, DbTopic>();
-  for (const row of [
-    ...((byTitle.data ?? []) as unknown as DbTopic[]),
-    ...((byBody.data ?? []) as unknown as DbTopic[]),
-  ]) {
-    merged.set(row.id, row);
-  }
-  return withReplyCounts([...merged.values()]);
+      .limit(20);
+    if (error || !data) return [];
+    return withReplyCounts(data as unknown as DbTopic[]);
+  });
 }
 
 export function replyCount(topic: DbTopic): number {

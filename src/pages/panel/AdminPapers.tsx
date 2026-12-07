@@ -1,13 +1,15 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import Icon from "../../components/Icon";
 import {
   deletePaperCompletely,
   kindLabel,
-  loadAllPapers,
+  loadAdminPapersPage,
+  loadPaperMeta,
   semesterLabel,
   setPaperStatus,
-  type Paper,
+  type AdminPaperRow,
+  type PaperLibraryMeta,
 } from "../../lib/papers";
 import {
   PanelError,
@@ -18,56 +20,81 @@ import {
 } from "./paperUi";
 
 export default function AdminPapers() {
-  const [papers, setPapers] = useState<Paper[] | null>(null);
+  const [papers, setPapers] = useState<AdminPaperRow[] | null>(null);
+  const [total, setTotal] = useState(0);
+  const [catalog, setCatalog] = useState<PaperLibraryMeta | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [query, setQuery] = useState("");
+  const [search, setSearch] = useState("");
   const [course, setCourse] = useState("all");
   const [year, setYear] = useState<number | "all">("all");
   const [semester, setSemester] = useState<number | "all">("all");
   const [busyId, setBusyId] = useState<string | null>(null);
+  const [loadingMore, setLoadingMore] = useState(false);
 
   useEffect(() => {
-    loadAllPapers()
-      .then(setPapers)
-      .catch((cause) =>
-        setError(cause instanceof Error ? cause.message : "Papers load nahi hue")
-      );
+    loadPaperMeta()
+      .then(setCatalog)
+      .catch(() => {
+        /* Filters still fall back to "Sab" if taxonomy is unavailable. */
+      });
   }, []);
 
-  const courses = useMemo(
-    () => [...new Set((papers ?? []).map((paper) => paper.course))].sort(),
-    [papers]
-  );
-  const years = useMemo(
-    () =>
-      [...new Set((papers ?? []).map((paper) => paper.year).filter((value): value is number => value !== null))].sort(
-        (a, b) => a - b
-      ),
-    [papers]
-  );
-  const semesters = useMemo(
-    () =>
-      [...new Set((papers ?? []).map((paper) => paper.semester))].sort(
-        (a, b) => a - b
-      ),
-    [papers]
-  );
+  useEffect(() => {
+    const timer = window.setTimeout(() => setSearch(query.trim()), 500);
+    return () => window.clearTimeout(timer);
+  }, [query]);
 
-  const visible = useMemo(() => {
-    const needle = query.trim().toLowerCase();
-    return (papers ?? []).filter((paper) => {
-      if (course !== "all" && paper.course !== course) return false;
-      if (year !== "all" && paper.year !== year) return false;
-      if (semester !== "all" && paper.semester !== semester) return false;
-      if (!needle) return true;
-      return [paper.title, paper.subject, paper.course, paper.year ?? "syllabus"]
-        .join(" ")
-        .toLowerCase()
-        .includes(needle);
-    });
-  }, [papers, query, course, year, semester]);
+  useEffect(() => {
+    let alive = true;
+    setPapers(null);
+    setError(null);
+    loadAdminPapersPage({
+      search,
+      course: course === "all" ? undefined : course,
+      year: year === "all" ? null : year,
+      semester: semester === "all" ? null : semester,
+      offset: 0,
+    })
+      .then((page) => {
+        if (!alive) return;
+        setPapers(page.papers);
+        setTotal(page.total);
+      })
+      .catch((cause) => {
+        if (!alive) return;
+        setError(cause instanceof Error ? cause.message : "Papers load nahi hue");
+      });
+    return () => {
+      alive = false;
+    };
+  }, [search, course, year, semester]);
 
-  async function togglePublish(paper: Paper) {
+  const courses = catalog?.courses.map((entry) => entry.code) ?? [];
+  const years = catalog?.years.map((entry) => entry.year) ?? [];
+  const semesters = catalog?.semesters.map((entry) => entry.number) ?? [];
+
+  async function loadMore() {
+    if (!papers || papers.length >= total || loadingMore) return;
+    setLoadingMore(true);
+    try {
+      const page = await loadAdminPapersPage({
+        search,
+        course: course === "all" ? undefined : course,
+        year: year === "all" ? null : year,
+        semester: semester === "all" ? null : semester,
+        offset: papers.length,
+      });
+      setPapers((current) => [...(current ?? []), ...page.papers]);
+      setTotal(page.total);
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Papers load nahi hue");
+    } finally {
+      setLoadingMore(false);
+    }
+  }
+
+  async function togglePublish(paper: AdminPaperRow) {
     setBusyId(paper.id);
     setError(null);
     try {
@@ -85,7 +112,7 @@ export default function AdminPapers() {
     }
   }
 
-  async function remove(paper: Paper) {
+  async function remove(paper: AdminPaperRow) {
     const ok = window.confirm(
       `"${paper.title}" delete karna hai? PDF bhi storage se hat jayegi.`
     );
@@ -95,6 +122,7 @@ export default function AdminPapers() {
     try {
       await deletePaperCompletely(paper);
       setPapers((current) => (current ?? []).filter((row) => row.id !== paper.id));
+      setTotal((current) => Math.max(0, current - 1));
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Delete nahi hua");
     } finally {
@@ -215,7 +243,7 @@ export default function AdminPapers() {
 
       {!papers ? (
         <PanelLoading label="Papers load ho rahe hain…" />
-      ) : visible.length === 0 ? (
+      ) : papers.length === 0 ? (
         <div className="libEmpty">
           <span className="libEmpty_icon">
             <Icon name="search" size={28} />
@@ -227,66 +255,80 @@ export default function AdminPapers() {
           </Link>
         </div>
       ) : (
-        <div className="panelList">
-          {visible.map((paper) => (
-            <article className="panelPaper" key={paper.id}>
-              <div className="panelPaper_main">
-                <div className="panelPaper_tags">
-                  <StatusPill
-                    status={paper.status}
-                    label={
-                      paper.status === "published"
-                        ? "Published"
-                        : paper.status === "draft"
-                          ? "Draft"
-                          : "Pending"
-                    }
-                  />
-                  <span className="libTag">{kindLabel(paper.kind)}</span>
-                  <span className="libTag">
-                    {paper.type === "file" ? "PDF" : "Drive"}
+        <>
+          <div className="panelList">
+            {papers.map((paper) => (
+              <article className="panelPaper" key={paper.id}>
+                <div className="panelPaper_main">
+                  <div className="panelPaper_tags">
+                    <StatusPill
+                      status={paper.status}
+                      label={
+                        paper.status === "published"
+                          ? "Published"
+                          : paper.status === "draft"
+                            ? "Draft"
+                            : "Pending"
+                      }
+                    />
+                    <span className="libTag">{kindLabel(paper.kind)}</span>
+                    <span className="libTag">
+                      {paper.type === "file" ? "PDF" : "Drive"}
+                    </span>
+                  </div>
+                  <strong>{paper.title}</strong>
+                  <span className="panelPaper_meta">
+                    {paper.course}
+                    {paper.year ? ` · ${paper.year}` : ""} ·{" "}
+                    {semesterLabel(paper.semester)} · {paper.subject}
                   </span>
                 </div>
-                <strong>{paper.title}</strong>
-                <span className="panelPaper_meta">
-                  {paper.course}
-                  {paper.year ? ` · ${paper.year}` : ""} ·{" "}
-                  {semesterLabel(paper.semester)} · {paper.subject}
-                </span>
-              </div>
-              <div className="panelPaperActions">
-                <Link
-                  to={`/admin/${paper.id}/edit`}
-                  className="button button--ghost button--sm"
-                >
-                  <Icon name="edit" size={15} />
-                  Edit karo
-                </Link>
-                <button
-                  type="button"
-                  className="button button--ghost button--sm"
-                  onClick={() => void togglePublish(paper)}
-                  disabled={busyId === paper.id}
-                >
-                  <Icon
-                    name={paper.status === "published" ? "lock" : "check"}
-                    size={15}
-                  />
-                  {paper.status === "published" ? "Unpublish" : "Publish"}
-                </button>
-                <button
-                  type="button"
-                  className="button button--ghost button--sm panelDanger"
-                  onClick={() => void remove(paper)}
-                  disabled={busyId === paper.id}
-                >
-                  <Icon name="trash" size={15} />
-                  Delete karo
-                </button>
-              </div>
-            </article>
-          ))}
-        </div>
+                <div className="panelPaperActions">
+                  <Link
+                    to={`/admin/${paper.id}/edit`}
+                    className="button button--ghost button--sm"
+                  >
+                    <Icon name="edit" size={15} />
+                    Edit karo
+                  </Link>
+                  <button
+                    type="button"
+                    className="button button--ghost button--sm"
+                    onClick={() => void togglePublish(paper)}
+                    disabled={busyId === paper.id}
+                  >
+                    <Icon
+                      name={paper.status === "published" ? "lock" : "check"}
+                      size={15}
+                    />
+                    {paper.status === "published" ? "Unpublish" : "Publish"}
+                  </button>
+                  <button
+                    type="button"
+                    className="button button--ghost button--sm panelDanger"
+                    onClick={() => void remove(paper)}
+                    disabled={busyId === paper.id}
+                  >
+                    <Icon name="trash" size={15} />
+                    Delete karo
+                  </button>
+                </div>
+              </article>
+            ))}
+          </div>
+          {papers.length < total && (
+            <div className="panelFootLinks">
+              <button
+                type="button"
+                className="button button--ghost"
+                onClick={() => void loadMore()}
+                disabled={loadingMore}
+              >
+                {loadingMore ? "Load ho raha hai…" : "Aur papers"}
+              </button>
+            </div>
+          )}
+        </>
       )}
     </PanelPage>
   );

@@ -85,8 +85,18 @@ export type PaperListItem = Pick<
   | "drive_url"
 >;
 
+export type AdminPaperRow = PaperListItem & {
+  status: PaperStatus;
+  created_at: string;
+};
+
 export type PaperPage = {
   papers: PaperListItem[];
+  total: number;
+};
+
+export type AdminPaperPage = {
+  papers: AdminPaperRow[];
   total: number;
 };
 
@@ -250,9 +260,23 @@ let metaCache: PaperLibraryMeta | null = null;
 let metaInflight: Promise<PaperLibraryMeta> | null = null;
 const publicPageCache = new Map<string, PaperPage>();
 const publicPageInflight = new Map<string, Promise<PaperPage>>();
-const adminPageCache = new Map<string, PaperPage>();
-const pendingCache = new Map<number, PaperPage>();
+const adminPageCache = new Map<string, AdminPaperPage>();
+const adminPageInflight = new Map<string, Promise<AdminPaperPage>>();
+const pendingCache = new Map<number, AdminPaperPage>();
+const pendingInflight = new Map<number, Promise<AdminPaperPage>>();
 const savedIdsCache = new Map<string, Set<string>>();
+const savedPapersCache = new Map<string, Paper[]>();
+const savedPapersInflight = new Map<string, Promise<SavedPaper[]>>();
+const mySubmissionsCache = new Map<string, Paper[]>();
+const mySubmissionsInflight = new Map<string, Promise<Paper[]>>();
+const savedIdsInflight = new Map<string, Promise<Set<string>>>();
+const rejectionCache = new Map<string, Record<string, string>>();
+const rejectionInflight = new Map<string, Promise<Record<string, string>>>();
+const searchCache = new Map<string, PaperListItem[]>();
+const searchInflight = new Map<string, Promise<PaperListItem[]>>();
+const paperCache = new Map<string, Paper>();
+let adminStatsCache: Awaited<ReturnType<typeof loadAdminStats>> | null = null;
+let adminStatsInflight: ReturnType<typeof loadAdminStats> | null = null;
 
 /** Taxonomy + counts are stable for the session; admin writes invalidate them. */
 export function invalidatePaperCache(): void {
@@ -261,14 +285,39 @@ export function invalidatePaperCache(): void {
   publicPageCache.clear();
   publicPageInflight.clear();
   adminPageCache.clear();
+  adminPageInflight.clear();
   pendingCache.clear();
+  pendingInflight.clear();
+  savedPapersCache.clear();
+  savedPapersInflight.clear();
+  mySubmissionsCache.clear();
+  mySubmissionsInflight.clear();
+  savedIdsInflight.clear();
+  rejectionCache.clear();
+  rejectionInflight.clear();
+  searchCache.clear();
+  searchInflight.clear();
+  paperCache.clear();
+  adminStatsCache = null;
+  adminStatsInflight = null;
 }
 
 /** Auth changes must never leak one member's cached panel rows to another. */
 export function clearPrivateDataCache(): void {
   adminPageCache.clear();
+  adminPageInflight.clear();
   pendingCache.clear();
+  pendingInflight.clear();
   savedIdsCache.clear();
+  savedIdsInflight.clear();
+  savedPapersCache.clear();
+  savedPapersInflight.clear();
+  mySubmissionsCache.clear();
+  mySubmissionsInflight.clear();
+  rejectionCache.clear();
+  rejectionInflight.clear();
+  adminStatsCache = null;
+  adminStatsInflight = null;
 }
 
 export async function loadPaperMeta(force = false): Promise<PaperLibraryMeta> {
@@ -346,7 +395,7 @@ export function paperCount(meta: PaperLibraryMeta, filter: CountFilter): number 
     if (
       subject &&
       "subject" in row &&
-      row.subject.trim().toLowerCase() !== subject
+      String(row.subject ?? "").trim().toLowerCase() !== subject
     ) {
       return total;
     }
@@ -414,26 +463,45 @@ export async function searchPublicPapers(term: string): Promise<PaperListItem[]>
     .replace(/\s+/g, " ")
     .slice(0, 60);
   if (!clean) return [];
+  const cached = searchCache.get(clean);
+  if (cached) return cached;
+  const running = searchInflight.get(clean);
+  if (running) return running;
 
-  const { data, error } = await supabase
-    .from("papers")
-    .select(PUBLIC_COLUMNS)
-    .eq("status", "published")
-    .or(`title.ilike.%${clean}%,subject.ilike.%${clean}%`)
-    .order("title", { ascending: true })
-    .limit(20);
-  if (error) return [];
-  return (data ?? []) as PaperListItem[];
+  const pending = (async () => {
+    const { data, error } = await supabase
+      .from("papers")
+      .select(PUBLIC_COLUMNS)
+      .eq("status", "published")
+      .or(`title.ilike.%${clean}%,subject.ilike.%${clean}%`)
+      .order("title", { ascending: true })
+      .limit(20);
+    if (error) return [];
+    const rows = (data ?? []) as PaperListItem[];
+    searchCache.set(clean, rows);
+    return rows;
+  })();
+
+  searchInflight.set(clean, pending);
+  try {
+    return await pending;
+  } finally {
+    searchInflight.delete(clean);
+  }
 }
 
 export async function loadPaper(id: string): Promise<Paper | null> {
+  const cached = paperCache.get(id);
+  if (cached) return cached;
   const { data, error } = await supabase
     .from("papers")
     .select(ADMIN_COLUMNS)
     .eq("id", id)
     .maybeSingle();
   if (error) throw fail("Paper load nahi hua", error);
-  return (data as Paper | null) ?? null;
+  const paper = (data as Paper | null) ?? null;
+  if (paper) paperCache.set(id, paper);
+  return paper;
 }
 
 export type AdminPaperFilters = {
@@ -447,126 +515,205 @@ export type AdminPaperFilters = {
 
 /** Admin list: one filtered + paginated request, never the full table. */
 export async function loadAdminPapersPage(
-  filters: AdminPaperFilters,
+  filters: AdminPaperFilters = {},
   force = false
-): Promise<PaperPage> {
+): Promise<AdminPaperPage> {
   const offset = filters.offset ?? 0;
   const key = JSON.stringify({ ...filters, offset });
   const cached = adminPageCache.get(key);
   if (!force && cached) return cached;
+  const running = adminPageInflight.get(key);
+  if (running) return running;
 
-  let query = supabase
-    .from("papers")
-    .select(ADMIN_COLUMNS, { count: "exact" });
+  const pending = (async () => {
+    let query = supabase
+      .from("papers")
+      .select(ADMIN_COLUMNS, { count: "exact" });
 
-  if (filters.course) query = query.eq("course", filters.course);
-  if (filters.year !== null && filters.year !== undefined) {
-    query = query.eq("year", filters.year);
+    if (filters.course) query = query.eq("course", filters.course);
+    if (filters.year !== null && filters.year !== undefined) {
+      query = query.eq("year", filters.year);
+    }
+    if (filters.semester !== null && filters.semester !== undefined) {
+      query = query.eq("semester", filters.semester);
+    }
+    if (filters.kind) query = query.eq("kind", filters.kind);
+
+    const search = filters.search
+      ?.trim()
+      .replace(/[%,()]/g, " ")
+      .replace(/\s+/g, " ");
+    if (search) {
+      query = query.or(`title.ilike.%${search}%,subject.ilike.%${search}%`);
+    }
+
+    const { data, error, count } = await query
+      .order("created_at", { ascending: false })
+      .range(offset, offset + PAGE_SIZE - 1);
+    if (error) throw fail("Papers load nahi hue", error);
+
+    const page: AdminPaperPage = {
+      papers: (data ?? []) as AdminPaperRow[],
+      total: count ?? data?.length ?? 0,
+    };
+    adminPageCache.set(key, page);
+    return page;
+  })();
+
+  adminPageInflight.set(key, pending);
+  try {
+    return await pending;
+  } finally {
+    adminPageInflight.delete(key);
   }
-  if (filters.semester !== null && filters.semester !== undefined) {
-    query = query.eq("semester", filters.semester);
-  }
-  if (filters.kind) query = query.eq("kind", filters.kind);
-
-  const search = filters.search
-    ?.trim()
-    .replace(/[%,()]/g, " ")
-    .replace(/\s+/g, " ");
-  if (search) {
-    query = query.or(`title.ilike.%${search}%,subject.ilike.%${search}%`);
-  }
-
-  const { data, error, count } = await query
-    .order("created_at", { ascending: false })
-    .range(offset, offset + PAGE_SIZE - 1);
-  if (error) throw fail("Papers load nahi hue", error);
-
-  const page = {
-    papers: (data ?? []) as Paper[],
-    total: count ?? data?.length ?? 0,
-  };
-  adminPageCache.set(key, page);
-  return page;
 }
 
-export async function loadAdminStats(): Promise<{
+export async function loadAdminStats(force = false): Promise<{
   total: number;
   pending: number;
   published: number;
   pendingToday: number;
 }> {
-  const { data, error } = await supabase.rpc("paper_admin_stats");
-  if (error) throw fail("Admin stats load nahi hue", error);
-  const raw = (data ?? {}) as Record<string, number>;
-  return {
-    total: raw.total ?? 0,
-    pending: raw.pending ?? 0,
-    published: raw.published ?? 0,
-    pendingToday: raw.pendingToday ?? 0,
-  };
+  if (!force && adminStatsCache) return adminStatsCache;
+  if (adminStatsInflight) return adminStatsInflight;
+
+  adminStatsInflight = (async () => {
+    const { data, error } = await supabase.rpc("paper_admin_stats");
+    if (error) throw fail("Admin stats load nahi hue", error);
+    const raw = (data ?? {}) as Record<string, number>;
+    const stats = {
+      total: raw.total ?? 0,
+      pending: raw.pending ?? 0,
+      published: raw.published ?? 0,
+      pendingToday: raw.pendingToday ?? 0,
+    };
+    adminStatsCache = stats;
+    return stats;
+  })();
+
+  try {
+    return await adminStatsInflight;
+  } finally {
+    adminStatsInflight = null;
+  }
 }
 
 export async function loadPendingPapers(
   offset = 0,
   force = false
-): Promise<PaperPage> {
+): Promise<AdminPaperPage> {
   const cached = pendingCache.get(offset);
   if (!force && cached) return cached;
+  const running = pendingInflight.get(offset);
+  if (running) return running;
 
-  const { data, error, count } = await supabase
-    .from("papers")
-    .select(ADMIN_COLUMNS, { count: "exact" })
-    .eq("status", "pending")
-    .order("created_at", { ascending: true })
-    .range(offset, offset + PAGE_SIZE - 1);
-  if (error) throw fail("Pending queue load nahi hui", error);
+  const pending = (async () => {
+    const { data, error, count } = await supabase
+      .from("papers")
+      .select(ADMIN_COLUMNS, { count: "exact" })
+      .eq("status", "pending")
+      .order("created_at", { ascending: true })
+      .range(offset, offset + PAGE_SIZE - 1);
+    if (error) throw fail("Pending queue load nahi hui", error);
 
-  const page = {
-    papers: (data ?? []) as Paper[],
-    total: count ?? data?.length ?? 0,
-  };
-  pendingCache.set(offset, page);
-  return page;
+    const page: AdminPaperPage = {
+      papers: (data ?? []) as AdminPaperRow[],
+      total: count ?? data?.length ?? 0,
+    };
+    pendingCache.set(offset, page);
+    return page;
+  })();
+
+  pendingInflight.set(offset, pending);
+  try {
+    return await pending;
+  } finally {
+    pendingInflight.delete(offset);
+  }
 }
 
 export async function loadMySubmissions(userId: string): Promise<Paper[]> {
-  const { data, error } = await supabase
-    .from("papers")
-    .select(ADMIN_COLUMNS)
-    .eq("created_by", userId)
-    .order("created_at", { ascending: false })
-    .range(0, PUBLIC_PAGE_SIZE - 1);
-  if (error) throw fail("Tumhare submitted papers load nahi hue", error);
-  return (data ?? []) as Paper[];
+  const cached = mySubmissionsCache.get(userId);
+  if (cached) return cached;
+  const running = mySubmissionsInflight.get(userId);
+  if (running) return running;
+
+  const pending = (async () => {
+    const { data, error } = await supabase
+      .from("papers")
+      .select(ADMIN_COLUMNS)
+      .eq("created_by", userId)
+      .order("created_at", { ascending: false })
+      .range(0, PUBLIC_PAGE_SIZE - 1);
+    if (error) throw fail("Tumhare submitted papers load nahi hue", error);
+    const rows = (data ?? []) as Paper[];
+    mySubmissionsCache.set(userId, rows);
+    return rows;
+  })();
+
+  mySubmissionsInflight.set(userId, pending);
+  try {
+    return await pending;
+  } finally {
+    mySubmissionsInflight.delete(userId);
+  }
 }
 
 const SAVED_PAPER_COLUMNS =
   "id,course,year,semester,subject,title,kind,type,drive_url";
 
 export async function loadSavedPapers(userId: string): Promise<SavedPaper[]> {
-  const { data, error } = await supabase
-    .from("saved_papers")
-    .select(
-      `paper_id,created_at,paper:papers!saved_papers_paper_id_fkey(${SAVED_PAPER_COLUMNS})`
-    )
-    .eq("user_id", userId)
-    .order("created_at", { ascending: false })
-    .range(0, PUBLIC_PAGE_SIZE - 1);
-  if (error) throw fail("Saved papers load nahi hue", error);
-  return (data ?? []) as unknown as SavedPaper[];
+  const cached = savedPapersCache.get(userId);
+  if (cached) return cached as unknown as SavedPaper[];
+  const running = savedPapersInflight.get(userId);
+  if (running) return running;
+
+  const pending = (async () => {
+    const { data, error } = await supabase
+      .from("saved_papers")
+      .select(
+        `paper_id,created_at,paper:papers!saved_papers_paper_id_fkey(${SAVED_PAPER_COLUMNS})`
+      )
+      .eq("user_id", userId)
+      .order("created_at", { ascending: false })
+      .range(0, PUBLIC_PAGE_SIZE - 1);
+    if (error) throw fail("Saved papers load nahi hue", error);
+    const rows = (data ?? []) as unknown as SavedPaper[];
+    savedPapersCache.set(userId, rows as unknown as Paper[]);
+    return rows;
+  })();
+
+  savedPapersInflight.set(userId, pending);
+  try {
+    return await pending;
+  } finally {
+    savedPapersInflight.delete(userId);
+  }
 }
 
 export async function loadSavedIds(userId: string): Promise<Set<string>> {
   const cached = savedIdsCache.get(userId);
   if (cached) return cached;
-  const { data, error } = await supabase
-    .from("saved_papers")
-    .select("paper_id")
-    .eq("user_id", userId);
-  if (error) return new Set();
-  const ids = new Set((data ?? []).map((row) => row.paper_id as string));
-  savedIdsCache.set(userId, ids);
-  return ids;
+  const running = savedIdsInflight.get(userId);
+  if (running) return running;
+
+  const pending = (async () => {
+    const { data, error } = await supabase
+      .from("saved_papers")
+      .select("paper_id")
+      .eq("user_id", userId);
+    if (error) return new Set<string>();
+    const ids = new Set((data ?? []).map((row) => row.paper_id as string));
+    savedIdsCache.set(userId, ids);
+    return ids;
+  })();
+
+  savedIdsInflight.set(userId, pending);
+  try {
+    return await pending;
+  } finally {
+    savedIdsInflight.delete(userId);
+  }
 }
 
 export async function savePaper(userId: string, paperId: string): Promise<void> {
@@ -575,6 +722,7 @@ export async function savePaper(userId: string, paperId: string): Promise<void> 
     .insert({ user_id: userId, paper_id: paperId });
   if (error) throw fail("Paper save nahi hua", error);
   savedIdsCache.get(userId)?.add(paperId);
+  savedPapersCache.delete(userId);
 }
 
 export async function unsavePaper(userId: string, paperId: string): Promise<void> {
@@ -585,39 +733,42 @@ export async function unsavePaper(userId: string, paperId: string): Promise<void
     .eq("paper_id", paperId);
   if (error) throw fail("Paper unsave nahi hua", error);
   savedIdsCache.get(userId)?.delete(paperId);
+  savedPapersCache.delete(userId);
 }
 
 export async function loadRejectionReasons(
   paperIds: string[]
 ): Promise<Record<string, string>> {
   if (paperIds.length === 0) return {};
-  const { data, error } = await supabase
-    .from("paper_rejections")
-    .select("paper_id,reason,created_at")
-    .in("paper_id", paperIds)
-    .order("created_at", { ascending: false });
-  if (error) return {};
-  const reasons: Record<string, string> = {};
-  for (const row of data ?? []) {
-    if (!reasons[row.paper_id as string]) {
-      reasons[row.paper_id as string] = row.reason as string;
-    }
-  }
-  return reasons;
-}
+  const key = [...paperIds].sort().join(",");
+  const cached = rejectionCache.get(key);
+  if (cached) return cached;
+  const running = rejectionInflight.get(key);
+  if (running) return running;
 
-export async function loadProfiles(
-  ids: string[]
-): Promise<Record<string, string>> {
-  const unique = [...new Set(ids.filter(Boolean))];
-  if (unique.length === 0) return {};
-  const { data } = await supabase
-    .from("profiles")
-    .select("id,display_name")
-    .in("id", unique);
-  const map: Record<string, string> = {};
-  for (const row of data ?? []) map[row.id as string] = row.display_name as string;
-  return map;
+  const pending = (async () => {
+    const { data, error } = await supabase
+      .from("paper_rejections")
+      .select("paper_id,reason,created_at")
+      .in("paper_id", paperIds)
+      .order("created_at", { ascending: false });
+    if (error) return {};
+    const reasons: Record<string, string> = {};
+    for (const row of data ?? []) {
+      if (!reasons[row.paper_id as string]) {
+        reasons[row.paper_id as string] = row.reason as string;
+      }
+    }
+    rejectionCache.set(key, reasons);
+    return reasons;
+  })();
+
+  rejectionInflight.set(key, pending);
+  try {
+    return await pending;
+  } finally {
+    rejectionInflight.delete(key);
+  }
 }
 
 // ------------------------------------------------------------
@@ -685,7 +836,7 @@ export async function setPaperStatus(
 }
 
 export async function rejectPaper(
-  paper: Paper,
+  paper: Pick<Paper, "id">,
   reason: string,
   actorId: string
 ): Promise<void> {
@@ -712,7 +863,9 @@ export async function rejectPaper(
   invalidatePaperCache();
 }
 
-export async function deletePaperCompletely(paper: Paper): Promise<void> {
+export async function deletePaperCompletely(
+  paper: Pick<Paper, "id" | "storage_path">
+): Promise<void> {
   if (paper.storage_path) {
     const { error: storageError } = await supabase.storage
       .from("pyq-files")

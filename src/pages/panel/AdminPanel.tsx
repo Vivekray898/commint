@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import Icon from "../../components/Icon";
 import { useAuth } from "../../auth/AuthProvider";
-import { loadAllPapers, type Paper } from "../../lib/papers";
+import { loadAdminStats } from "../../lib/papers";
 import {
   PanelCard,
   PanelError,
@@ -14,18 +14,20 @@ import {
 
 export default function AdminPanel() {
   const { profile } = useAuth();
-  const [papers, setPapers] = useState<Paper[] | null>(null);
+  const [stats, setStats] = useState<{
+    total: number;
+    pending: number;
+    published: number;
+  } | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    loadAllPapers()
-      .then(setPapers)
+    loadAdminStats()
+      .then(setStats)
       .catch((cause) =>
-        setError(cause instanceof Error ? cause.message : "Papers load nahi hue")
+        setError(cause instanceof Error ? cause.message : "Stats load nahi hue")
       );
   }, []);
-
-  const pending = papers?.filter((paper) => paper.status === "pending").length ?? 0;
 
   return (
     <PanelPage
@@ -39,20 +41,15 @@ export default function AdminPanel() {
         lede="Papers, users aur options — sab yahin se. Koi dashboard nahi."
       >
         <div className="panelStats">
-          <PanelStat label="Total papers" value={papers?.length ?? 0} />
-          <PanelStat label="Pending" value={pending} />
-          <PanelStat
-            label="Published"
-            value={
-              papers?.filter((paper) => paper.status === "published").length ?? 0
-            }
-          />
+          <PanelStat label="Total papers" value={stats?.total ?? 0} />
+          <PanelStat label="Pending" value={stats?.pending ?? 0} />
+          <PanelStat label="Published" value={stats?.published ?? 0} />
         </div>
       </PanelIntro>
 
       {error ? (
         <PanelError message={error} />
-      ) : !papers ? (
+      ) : !stats ? (
         <PanelLoading label="Admin data load ho raha hai…" />
       ) : (
         <div className="libGrid libGrid--courses panelHub">
@@ -60,7 +57,7 @@ export default function AdminPanel() {
             to="/admin/papers"
             icon="book"
             title="Papers dekho aur edit karo"
-            meta={`${papers.length} papers · ${pending} pending`}
+            meta={`${stats.total} papers · ${stats.pending} pending`}
             cta="Papers kholo"
           />
           <PanelCard

@@ -8,12 +8,6 @@ import {
   type PublicPaperFilter,
 } from "./papers";
 
-type State = {
-  data: PaperLibrary | null;
-  loading: boolean;
-  error: string | null;
-};
-
 const EMPTY_PAGE: PaperPage = { papers: [], total: 0 };
 
 /**

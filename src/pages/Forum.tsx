@@ -71,7 +71,7 @@ export default function Forum() {
     let alive = true;
     supabase
       .from("topic_flags")
-      .select("*")
+      .select("topic_id,pinned,locked,updated_by,updated_at")
       .in("topic_id", allIds)
       .then(({ data }) => {
         if (!alive || !data) return;

@@ -6,9 +6,9 @@ import {
   addPaperSubject,
   addPaperYear,
   catalogFor,
-  loadPublicLibrary,
+  loadPaperMeta,
   semesterLabel,
-  type PaperLibrary,
+  type PaperLibraryMeta,
 } from "../../lib/papers";
 import {
   PanelError,
@@ -18,7 +18,7 @@ import {
 } from "./paperUi";
 
 export default function AdminOptions() {
-  const [catalog, setCatalog] = useState<PaperLibrary | null>(null);
+  const [catalog, setCatalog] = useState<PaperLibraryMeta | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
@@ -32,7 +32,7 @@ export default function AdminOptions() {
   const [subjectSem, setSubjectSem] = useState(5);
 
   const refresh = () => {
-    loadPublicLibrary(true)
+    loadPaperMeta(true)
       .then(setCatalog)
       .catch((cause) =>
         setLoadError(cause instanceof Error ? cause.message : "Options load nahi hue")
