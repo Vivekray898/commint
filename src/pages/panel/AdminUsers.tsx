@@ -74,7 +74,6 @@ export default function AdminUsers() {
         lede="Sirf moderator ya admin bana sakte ho. Baaki sab user hi rahenge."
       >
         <label className="panelSearch panelSearch--inline">
-          <Icon name="search" size={18} />
           <input
             type="search"
             value={query}

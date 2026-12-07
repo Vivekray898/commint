@@ -166,13 +166,13 @@ const router = createBrowserRouter([
           </RequireRole>
         ),
       },
+      { path: "login", element: <Login /> },
+      { path: "register", element: <Register /> },
+      { path: "password-forget", element: <ForgotPassword /> },
+      { path: "password-reset", element: <ResetPassword /> },
+      { path: "*", element: <NotFound /> },
     ],
   },
-  { path: "/login", element: <Login /> },
-  { path: "/register", element: <Register /> },
-  { path: "/password-forget", element: <ForgotPassword /> },
-  { path: "/password-reset", element: <ResetPassword /> },
-  { path: "*", element: <NotFound /> },
 ]);
 
 export function Router() {

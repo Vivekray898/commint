@@ -102,6 +102,10 @@ export default function PaperView() {
   }, [paperId]);
 
   useEffect(() => {
+    if (paper) document.title = `${paper.title} - Commint`;
+  }, [paper]);
+
+  useEffect(() => {
     if (!session?.user.id || !paper || paper.status !== "published") return;
     loadSavedIds(session.user.id).then((ids) => setSaved(ids.has(paper.id)));
   }, [session?.user.id, paper]);

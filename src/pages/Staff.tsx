@@ -42,7 +42,7 @@ export default function Staff() {
               </div>
               <span className="staffCard_position">{entry.position}</span>
               <p>{entry.scope}</p>
-              <span className="staffCard_since">{entry.member.since} se member</span>
+              <span className="staffCard_since">{entry.member.since}{" "}se member</span>
             </div>
           </article>
         ))}

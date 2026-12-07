@@ -41,7 +41,7 @@ export default function AdminPapers() {
   const years = useMemo(
     () =>
       [...new Set((papers ?? []).map((paper) => paper.year).filter((value): value is number => value !== null))].sort(
-        (a, b) => b - a
+        (a, b) => a - b
       ),
     [papers]
   );

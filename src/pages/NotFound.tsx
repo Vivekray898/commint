@@ -1,23 +1,10 @@
 import { Link } from "react-router-dom";
 import Icon from "../components/Icon";
-import ThemeToggle from "../components/ThemeToggle";
 
 export default function NotFound() {
   return (
-    <div className="notFound">
-      <header className="notFound_top">
-        <Link to="/" className="brand">
-          <span className="brandMark" aria-hidden="true">
-            c<span>/</span>
-          </span>
-          <span className="brandText">
-            commint<span className="brandDot">.</span>
-          </span>
-        </Link>
-        <ThemeToggle />
-      </header>
-
-      <main className="notFound_main">
+    <div className="notFound notFound--shell">
+      <div className="notFound_main">
         <span className="notFound_code">404</span>
         <h1>Yeh page syllabus mein hi nahi hai.</h1>
         <p>
@@ -40,7 +27,7 @@ export default function NotFound() {
           <span>·</span>
           <Link to="/contact">Team se baat karo</Link>
         </div>
-      </main>
+      </div>
     </div>
   );
 }

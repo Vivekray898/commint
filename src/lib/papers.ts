@@ -28,17 +28,15 @@ export type Paper = {
 export type PaperCourse = {
   code: string;
   name: string;
-  created_at: string;
 };
 
-export type PaperYear = { year: number; created_at: string };
-export type PaperSemester = { number: number; created_at: string };
+export type PaperYear = { year: number };
+export type PaperSemester = { number: number };
 export type PaperSubject = {
   id: string;
   course: string;
   semester: number;
   name: string;
-  created_at: string;
 };
 
 export type PaperCatalog = {
@@ -48,7 +46,51 @@ export type PaperCatalog = {
   subjects: PaperSubject[];
 };
 
-export type PaperLibrary = PaperCatalog & { papers: Paper[] };
+export type PaperCourseCount = {
+  kind: PaperKind;
+  course: string;
+  count: number;
+};
+export type PaperYearCount = PaperCourseCount & { year: number };
+export type PaperSemesterCount = PaperYearCount & { semester: number };
+export type PaperSubjectCount = PaperSemesterCount & { subject: string };
+
+export type PaperCounts = {
+  courses: PaperCourseCount[];
+  years: PaperYearCount[];
+  semesters: PaperSemesterCount[];
+  subjects: PaperSubjectCount[];
+};
+
+export type PaperStats = { papers: number; syllabus: number };
+
+/** Everything card screens need, fetched in one aggregate call. */
+export type PaperLibraryMeta = PaperCatalog & {
+  counts: PaperCounts;
+  stats: PaperStats;
+};
+
+/** Only columns rendered on public paper cards. */
+export type PaperListItem = Pick<
+  Paper,
+  | "id"
+  | "course"
+  | "year"
+  | "semester"
+  | "subject"
+  | "title"
+  | "kind"
+  | "type"
+  | "storage_path"
+  | "drive_url"
+>;
+
+export type PaperPage = {
+  papers: PaperListItem[];
+  total: number;
+};
+
+export type PaperLibrary = PaperLibraryMeta & { papers: PaperListItem[] };
 
 export type PaperDraft = {
   course: string;
@@ -83,6 +125,17 @@ export const semesterNames = [
   "7th Sem",
   "8th Sem",
 ];
+
+/** Same course order on Home, PYQs, Syllabus and every panel. */
+export const COURSE_ORDER = ["BA", "BSC", "BCOM"] as const;
+
+export function sortCourses(courses: PaperCourse[]): PaperCourse[] {
+  return [...courses].sort((a, b) => {
+    const ai = COURSE_ORDER.indexOf(a.code.toUpperCase() as (typeof COURSE_ORDER)[number]);
+    const bi = COURSE_ORDER.indexOf(b.code.toUpperCase() as (typeof COURSE_ORDER)[number]);
+    return (ai < 0 ? 99 : ai) - (bi < 0 ? 99 : bi) || a.code.localeCompare(b.code);
+  });
+}
 
 export function semesterLabel(number: number): string {
   return semesterNames[number - 1] ?? `${number} Sem`;
@@ -187,113 +240,333 @@ function fail(message: string, cause?: { message?: string } | null): Error {
   return new Error(message);
 }
 
-async function readCatalog(): Promise<PaperCatalog> {
-  const [courses, years, semesters, subjects] = await Promise.all([
-    supabase.from("paper_courses").select("code,name,created_at").order("code"),
-    supabase.from("paper_years").select("year,created_at").order("year", { ascending: false }),
-    supabase.from("paper_semesters").select("number,created_at").order("number"),
-    supabase
-      .from("paper_subjects")
-      .select("id,course,semester,name,created_at")
-      .order("name"),
-  ]);
+const PUBLIC_COLUMNS =
+  "id,course,year,semester,subject,title,kind,type,storage_path,drive_url";
+const ADMIN_COLUMNS = `${PUBLIC_COLUMNS},status,created_by,created_at,updated_at`;
+const PAGE_SIZE = 25;
+const PUBLIC_PAGE_SIZE = 50;
 
-  if (courses.error) throw fail("Course list load nahi hui", courses.error);
-  if (years.error) throw fail("Year list load nahi hui", years.error);
-  if (semesters.error) throw fail("Semester list load nahi hui", semesters.error);
-  if (subjects.error) throw fail("Subject list load nahi hui", subjects.error);
+let metaCache: PaperLibraryMeta | null = null;
+let metaInflight: Promise<PaperLibraryMeta> | null = null;
+const publicPageCache = new Map<string, PaperPage>();
+const publicPageInflight = new Map<string, Promise<PaperPage>>();
+const adminPageCache = new Map<string, PaperPage>();
+const pendingCache = new Map<number, PaperPage>();
+const savedIdsCache = new Map<string, Set<string>>();
 
-  return {
-    courses: (courses.data ?? []) as PaperCourse[],
-    years: (years.data ?? []) as PaperYear[],
-    semesters: (semesters.data ?? []) as PaperSemester[],
-    subjects: (subjects.data ?? []) as PaperSubject[],
-  };
-}
-
-let publicCache: { at: number; data: PaperLibrary } | null = null;
-
+/** Taxonomy + counts are stable for the session; admin writes invalidate them. */
 export function invalidatePaperCache(): void {
-  publicCache = null;
+  metaCache = null;
+  metaInflight = null;
+  publicPageCache.clear();
+  publicPageInflight.clear();
+  adminPageCache.clear();
+  pendingCache.clear();
 }
 
-export async function loadPublicLibrary(force = false): Promise<PaperLibrary> {
-  if (!force && publicCache && Date.now() - publicCache.at < 10_000) {
-    return publicCache.data;
+/** Auth changes must never leak one member's cached panel rows to another. */
+export function clearPrivateDataCache(): void {
+  adminPageCache.clear();
+  pendingCache.clear();
+  savedIdsCache.clear();
+}
+
+export async function loadPaperMeta(force = false): Promise<PaperLibraryMeta> {
+  if (!force && metaCache) return metaCache;
+  if (metaInflight) return metaInflight;
+
+  metaInflight = (async () => {
+    const { data, error } = await supabase.rpc("paper_library_meta");
+    if (error) throw fail("Library load nahi hui", error);
+    const raw = (data ?? {}) as Partial<PaperLibraryMeta>;
+    const meta: PaperLibraryMeta = {
+      // Never trust database/insert order: oldest-to-newest and 1st-to-last sem.
+      courses: sortCourses(raw.courses ?? []),
+      years: [...(raw.years ?? [])].sort((a, b) => a.year - b.year),
+      semesters: [...(raw.semesters ?? [])].sort((a, b) => a.number - b.number),
+      subjects: [...(raw.subjects ?? [])].sort((a, b) =>
+        a.name.localeCompare(b.name)
+      ),
+      counts: {
+        courses: raw.counts?.courses ?? [],
+        years: raw.counts?.years ?? [],
+        semesters: raw.counts?.semesters ?? [],
+        subjects: raw.counts?.subjects ?? [],
+      },
+      stats: raw.stats ?? { papers: 0, syllabus: 0 },
+    };
+    metaCache = meta;
+    return meta;
+  })();
+
+  try {
+    return await metaInflight;
+  } finally {
+    metaInflight = null;
   }
+}
 
-  const [catalog, papers] = await Promise.all([
-    readCatalog(),
-    supabase
+type CountFilter = {
+  kind: PaperKind;
+  course?: string;
+  year?: number;
+  semester?: number;
+  subject?: string;
+};
+
+/** Counts come from the one aggregate in paper_library_meta(). */
+export function paperCount(meta: PaperLibraryMeta, filter: CountFilter): number {
+  const course = filter.course?.toLowerCase();
+  const subject = filter.subject?.trim().toLowerCase();
+  const rows = subject
+    ? meta.counts.subjects
+    : filter.semester !== undefined
+      ? meta.counts.semesters
+      : filter.year !== undefined
+        ? meta.counts.years
+        : meta.counts.courses;
+
+  return rows.reduce((total, row) => {
+    if (row.kind !== filter.kind) return total;
+    if (course && row.course.toLowerCase() !== course) return total;
+    if (
+      filter.year !== undefined &&
+      "year" in row &&
+      row.year !== filter.year
+    ) {
+      return total;
+    }
+    if (
+      filter.semester !== undefined &&
+      "semester" in row &&
+      row.semester !== filter.semester
+    ) {
+      return total;
+    }
+    if (
+      subject &&
+      "subject" in row &&
+      row.subject.trim().toLowerCase() !== subject
+    ) {
+      return total;
+    }
+    return total + row.count;
+  }, 0);
+}
+
+export type PublicPaperFilter = {
+  kind: PaperKind;
+  course: string;
+  year?: number;
+  semester: number;
+  subject: string;
+};
+
+export async function loadPublicPapers(
+  filter: PublicPaperFilter,
+  force = false
+): Promise<PaperPage> {
+  const key = JSON.stringify(filter);
+  const cached = publicPageCache.get(key);
+  if (!force && cached) return cached;
+  const running = publicPageInflight.get(key);
+  if (running) return running;
+
+  const pending = (async () => {
+    let query = supabase
       .from("papers")
-      .select("*")
+      .select(PUBLIC_COLUMNS)
       .eq("status", "published")
-      .order("created_at", { ascending: false }),
-  ]);
+      .eq("kind", filter.kind)
+      .eq("course", filter.course)
+      .eq("semester", filter.semester)
+      .eq("subject", filter.subject);
+    if (filter.kind === "pyq" && filter.year !== undefined) {
+      query = query.eq("year", filter.year);
+    }
 
-  if (papers.error) throw fail("Papers load nahi hue", papers.error);
+    const { data, error } = await query
+      .order("created_at", { ascending: false })
+      .range(0, PUBLIC_PAGE_SIZE - 1);
+    if (error) throw fail("Papers load nahi hue", error);
 
-  const data = { ...catalog, papers: (papers.data ?? []) as Paper[] };
-  publicCache = { at: Date.now(), data };
-  return data;
+    const page = {
+      papers: (data ?? []) as PaperListItem[],
+      total: data?.length ?? 0,
+    };
+    publicPageCache.set(key, page);
+    return page;
+  })();
+
+  publicPageInflight.set(key, pending);
+  try {
+    return await pending;
+  } finally {
+    publicPageInflight.delete(key);
+  }
+}
+
+/** Search only runs once per submitted term, never per keystroke. */
+export async function searchPublicPapers(term: string): Promise<PaperListItem[]> {
+  const clean = term
+    .trim()
+    .replace(/[%,()]/g, " ")
+    .replace(/\s+/g, " ")
+    .slice(0, 60);
+  if (!clean) return [];
+
+  const { data, error } = await supabase
+    .from("papers")
+    .select(PUBLIC_COLUMNS)
+    .eq("status", "published")
+    .or(`title.ilike.%${clean}%,subject.ilike.%${clean}%`)
+    .order("title", { ascending: true })
+    .limit(20);
+  if (error) return [];
+  return (data ?? []) as PaperListItem[];
 }
 
 export async function loadPaper(id: string): Promise<Paper | null> {
   const { data, error } = await supabase
     .from("papers")
-    .select("*")
+    .select(ADMIN_COLUMNS)
     .eq("id", id)
     .maybeSingle();
   if (error) throw fail("Paper load nahi hua", error);
   return (data as Paper | null) ?? null;
 }
 
-export async function loadAllPapers(): Promise<Paper[]> {
-  const { data, error } = await supabase
+export type AdminPaperFilters = {
+  search?: string;
+  course?: string;
+  year?: number | null;
+  semester?: number | null;
+  kind?: PaperKind | null;
+  offset?: number;
+};
+
+/** Admin list: one filtered + paginated request, never the full table. */
+export async function loadAdminPapersPage(
+  filters: AdminPaperFilters,
+  force = false
+): Promise<PaperPage> {
+  const offset = filters.offset ?? 0;
+  const key = JSON.stringify({ ...filters, offset });
+  const cached = adminPageCache.get(key);
+  if (!force && cached) return cached;
+
+  let query = supabase
     .from("papers")
-    .select("*")
-    .order("created_at", { ascending: false });
-  if (error) throw fail("Saare papers load nahi hue", error);
-  return (data ?? []) as Paper[];
+    .select(ADMIN_COLUMNS, { count: "exact" });
+
+  if (filters.course) query = query.eq("course", filters.course);
+  if (filters.year !== null && filters.year !== undefined) {
+    query = query.eq("year", filters.year);
+  }
+  if (filters.semester !== null && filters.semester !== undefined) {
+    query = query.eq("semester", filters.semester);
+  }
+  if (filters.kind) query = query.eq("kind", filters.kind);
+
+  const search = filters.search
+    ?.trim()
+    .replace(/[%,()]/g, " ")
+    .replace(/\s+/g, " ");
+  if (search) {
+    query = query.or(`title.ilike.%${search}%,subject.ilike.%${search}%`);
+  }
+
+  const { data, error, count } = await query
+    .order("created_at", { ascending: false })
+    .range(offset, offset + PAGE_SIZE - 1);
+  if (error) throw fail("Papers load nahi hue", error);
+
+  const page = {
+    papers: (data ?? []) as Paper[],
+    total: count ?? data?.length ?? 0,
+  };
+  adminPageCache.set(key, page);
+  return page;
 }
 
-export async function loadPendingPapers(): Promise<Paper[]> {
-  const { data, error } = await supabase
+export async function loadAdminStats(): Promise<{
+  total: number;
+  pending: number;
+  published: number;
+  pendingToday: number;
+}> {
+  const { data, error } = await supabase.rpc("paper_admin_stats");
+  if (error) throw fail("Admin stats load nahi hue", error);
+  const raw = (data ?? {}) as Record<string, number>;
+  return {
+    total: raw.total ?? 0,
+    pending: raw.pending ?? 0,
+    published: raw.published ?? 0,
+    pendingToday: raw.pendingToday ?? 0,
+  };
+}
+
+export async function loadPendingPapers(
+  offset = 0,
+  force = false
+): Promise<PaperPage> {
+  const cached = pendingCache.get(offset);
+  if (!force && cached) return cached;
+
+  const { data, error, count } = await supabase
     .from("papers")
-    .select("*")
+    .select(ADMIN_COLUMNS, { count: "exact" })
     .eq("status", "pending")
-    .order("created_at", { ascending: true });
+    .order("created_at", { ascending: true })
+    .range(offset, offset + PAGE_SIZE - 1);
   if (error) throw fail("Pending queue load nahi hui", error);
-  return (data ?? []) as Paper[];
+
+  const page = {
+    papers: (data ?? []) as Paper[],
+    total: count ?? data?.length ?? 0,
+  };
+  pendingCache.set(offset, page);
+  return page;
 }
 
 export async function loadMySubmissions(userId: string): Promise<Paper[]> {
   const { data, error } = await supabase
     .from("papers")
-    .select("*")
+    .select(ADMIN_COLUMNS)
     .eq("created_by", userId)
-    .order("created_at", { ascending: false });
+    .order("created_at", { ascending: false })
+    .range(0, PUBLIC_PAGE_SIZE - 1);
   if (error) throw fail("Tumhare submitted papers load nahi hue", error);
   return (data ?? []) as Paper[];
 }
 
+const SAVED_PAPER_COLUMNS =
+  "id,course,year,semester,subject,title,kind,type,drive_url";
+
 export async function loadSavedPapers(userId: string): Promise<SavedPaper[]> {
   const { data, error } = await supabase
     .from("saved_papers")
-    .select("paper_id,created_at,paper:papers!saved_papers_paper_id_fkey(*)")
+    .select(
+      `paper_id,created_at,paper:papers!saved_papers_paper_id_fkey(${SAVED_PAPER_COLUMNS})`
+    )
     .eq("user_id", userId)
-    .order("created_at", { ascending: false });
+    .order("created_at", { ascending: false })
+    .range(0, PUBLIC_PAGE_SIZE - 1);
   if (error) throw fail("Saved papers load nahi hue", error);
   return (data ?? []) as unknown as SavedPaper[];
 }
 
 export async function loadSavedIds(userId: string): Promise<Set<string>> {
+  const cached = savedIdsCache.get(userId);
+  if (cached) return cached;
   const { data, error } = await supabase
     .from("saved_papers")
     .select("paper_id")
     .eq("user_id", userId);
   if (error) return new Set();
-  return new Set((data ?? []).map((row) => row.paper_id as string));
+  const ids = new Set((data ?? []).map((row) => row.paper_id as string));
+  savedIdsCache.set(userId, ids);
+  return ids;
 }
 
 export async function savePaper(userId: string, paperId: string): Promise<void> {
@@ -301,6 +574,7 @@ export async function savePaper(userId: string, paperId: string): Promise<void> 
     .from("saved_papers")
     .insert({ user_id: userId, paper_id: paperId });
   if (error) throw fail("Paper save nahi hua", error);
+  savedIdsCache.get(userId)?.add(paperId);
 }
 
 export async function unsavePaper(userId: string, paperId: string): Promise<void> {
@@ -310,6 +584,7 @@ export async function unsavePaper(userId: string, paperId: string): Promise<void
     .eq("user_id", userId)
     .eq("paper_id", paperId);
   if (error) throw fail("Paper unsave nahi hua", error);
+  savedIdsCache.get(userId)?.delete(paperId);
 }
 
 export async function loadRejectionReasons(
@@ -365,7 +640,7 @@ export async function createPaper(draft: PaperDraft, userId: string): Promise<Pa
       status: draft.status,
       created_by: userId,
     })
-    .select("*")
+    .select(ADMIN_COLUMNS)
     .single();
   if (error) throw fail("Paper save nahi hua", error);
   invalidatePaperCache();
@@ -393,7 +668,7 @@ export async function updatePaper(
     .from("papers")
     .update(payload)
     .eq("id", id)
-    .select("*")
+    .select(ADMIN_COLUMNS)
     .single();
   if (error) throw fail("Paper update nahi hua", error);
   invalidatePaperCache();
@@ -443,6 +718,7 @@ export async function deletePaperCompletely(paper: Paper): Promise<void> {
       .from("pyq-files")
       .remove([paper.storage_path]);
     if (storageError) console.warn("PDF cleanup failed", storageError.message);
+    forgetSignedPaperUrl(paper.storage_path);
   }
   const { error } = await supabase.from("papers").delete().eq("id", paper.id);
   if (error) throw fail("Paper delete nahi hua", error);
@@ -452,6 +728,14 @@ export async function deletePaperCompletely(paper: Paper): Promise<void> {
 // ------------------------------------------------------------
 // storage
 // ------------------------------------------------------------
+
+const signedUrlCache = new Map<string, { url: string; expiresAt: number }>();
+
+function forgetSignedPaperUrl(path: string): void {
+  for (const key of signedUrlCache.keys()) {
+    if (key.startsWith(`${path}|`)) signedUrlCache.delete(key);
+  }
+}
 
 export async function uploadPaperFile(
   file: File,
@@ -480,18 +764,28 @@ export async function removeStoredFile(path: string | null): Promise<void> {
   if (!path) return;
   const { error } = await supabase.storage.from("pyq-files").remove([path]);
   if (error) console.warn("Purani PDF cleanup failed", error.message);
+  forgetSignedPaperUrl(path);
 }
 
 export async function signedPaperUrl(
   path: string,
   download?: string
 ): Promise<string> {
+  const key = `${path}|${download ?? ""}`;
+  const cached = signedUrlCache.get(key);
+  if (cached && cached.expiresAt > Date.now()) return cached.url;
+
   const { data, error } = await supabase.storage
     .from("pyq-files")
     .createSignedUrl(path, 60 * 60, download ? { download } : undefined);
   if (error || !data?.signedUrl) {
     throw fail("PDF link nahi bana", error);
   }
+  // Refresh a little before the actual one-hour expiry.
+  signedUrlCache.set(key, {
+    url: data.signedUrl,
+    expiresAt: Date.now() + 55 * 60 * 1000,
+  });
   return data.signedUrl;
 }
 

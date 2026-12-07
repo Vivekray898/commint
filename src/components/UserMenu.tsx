@@ -117,7 +117,7 @@ export default function UserMenu() {
             onClick={handleSignOut}
           >
             <Icon name="logout" size={18} />
-            Logout
+            Logout karo
           </button>
         </div>
       )}

@@ -6,15 +6,21 @@ import Icon from "./components/Icon";
 import ThemeToggle from "./components/ThemeToggle";
 import UserMenu from "./components/UserMenu";
 import { PageFallback } from "./components/PageLoading";
+import { pageTitleFor } from "./lib/pageTitle";
 import { supabase } from "./lib/supabase";
-import { categories } from "./seed";
 
 const DEFAULT_ANNOUNCEMENT =
   "Naye ho? Pehle community rules padh lo, phir post karo.";
 
-const secondaryLinks = [
+const drawerPrimary = [
+  { to: "/", label: "Home", icon: "home" as const },
   { to: "/pyqs", label: "PYQs", icon: "book" as const },
   { to: "/syllabus", label: "Syllabus", icon: "cap" as const },
+  { to: "/#forum", label: "Forum", icon: "grid" as const },
+  { to: "/search", label: "Search", icon: "search" as const },
+];
+
+const drawerCommunity = [
   { to: "/leaderboard", label: "Leaderboard", icon: "spark" as const },
   { to: "/staff", label: "Community team", icon: "users" as const },
   { to: "/guidelines", label: "Guidelines", icon: "book" as const },
@@ -32,9 +38,13 @@ export default function App() {
   const drawerWasOpen = useRef(false);
   const location = useLocation();
   const navigate = useNavigate();
-  const { session, profile } = useAuth();
+  const { session, profile, signOut } = useAuth();
 
   const path = location.pathname;
+
+  useEffect(() => {
+    document.title = pageTitleFor(path, location.search);
+  }, [path, location.search]);
 
   useEffect(() => {
     let alive = true;
@@ -148,43 +158,12 @@ export default function App() {
     path.startsWith("/admin") ||
     path.startsWith("/moderator");
   const youTo = session ? "/panel" : "/login";
-  const isLibrary =
-    path === "/pyqs" ||
-    path.startsWith("/pyqs/") ||
-    path === "/syllabus" ||
-    path.startsWith("/syllabus/") ||
-    path.startsWith("/paper/") ||
-    path === "/panel" ||
-    path.startsWith("/panel/") ||
-    path === "/admin" ||
-    path.startsWith("/admin/") ||
-    path === "/moderator" ||
-    path.startsWith("/moderator/");
-
   return (
     <div className="app">
       <a className="skipLink" href="#main">
         Seedha content pe jao
       </a>
 
-      {isLibrary ? (
-        <header className="libraryHeader">
-          <div className="container libraryHeader_inner">
-            <Link to="/" className="brand" aria-label="Commint home">
-              <span className="brandMark" aria-hidden="true">
-                c<span>/</span>
-              </span>
-              <span className="brandText">
-                commint<span className="brandDot">.</span>
-              </span>
-            </Link>
-            <div className="libraryHeader_actions">
-              <ThemeToggle />
-            </div>
-          </div>
-        </header>
-      ) : (
-        <>
           {bannerOpen && (
             <div className="announcement" role="status">
               <div className="container announcement_inner">
@@ -283,19 +262,14 @@ export default function App() {
               </div>
             </div>
           </header>
-        </>
-      )}
 
-      <main id="main" className={isLibrary ? "siteMain siteMain--library" : "siteMain"}>
+      <main id="main" className="siteMain">
         <div className="container">
           <Suspense fallback={<PageFallback />}>
             <Outlet />
           </Suspense>
         </div>
       </main>
-
-      {!isLibrary && (
-        <>
 
       <footer className="siteFooter">
         <div className="container footerGrid">
@@ -332,9 +306,8 @@ export default function App() {
 
           <div className="footerCol">
             <h2>Tumhara account</h2>
-            <Link to={youTo}>{session ? "Mera space" : "Login"}</Link>
+            <Link to={youTo}>{session ? "Tumhari space" : "Login"}</Link>
             <Link to="/privacy">Privacy</Link>
-            <Link to="/contact">Problem batao</Link>
           </div>
         </div>
         <div className="container footerBottom">
@@ -367,15 +340,15 @@ export default function App() {
           <span>Syllabus</span>
         </NavLink>
         <NavLink
-          to="/#forum"
-          className={() => (location.hash === "#forum" ? "is-active" : "")}
+          to="/search"
+          className={({ isActive }) => (isActive ? "is-active" : "")}
         >
-          <Icon name="message" size={21} />
-          <span>Forum</span>
+          <Icon name="search" size={21} />
+          <span>Search</span>
         </NavLink>
         <NavLink to={youTo} className={() => (youActive ? "is-active" : "")}>
           <Icon name="user" size={21} />
-          <span>{session ? "You" : "Login"}</span>
+          <span>Panel</span>
         </NavLink>
       </nav>
 
@@ -436,7 +409,7 @@ export default function App() {
                 )}
                 <span>
                   <strong>{profile.display_name}</strong>
-                  <small>Mera space kholo</small>
+                  <small>Tumhari space kholo</small>
                 </span>
                 <Icon name="arrow-right" size={18} />
               </Link>
@@ -461,34 +434,91 @@ export default function App() {
           </div>
 
           <nav className="drawer_links" aria-label="Menu">
-            <span className="drawer_label">Seedha paper</span>
-            <Link to="/pyqs" onClick={() => setDrawerOpen(false)}>
-              <Icon name="book" size={18} /> PYQs
-            </Link>
-            <Link to="/syllabus" onClick={() => setDrawerOpen(false)}>
-              <Icon name="cap" size={18} /> Syllabus
-            </Link>
-            <span className="drawer_label">Forum</span>
-            <Link to="/#forum" onClick={() => setDrawerOpen(false)}>
-              <Icon name="grid" size={18} /> Saare forums
-            </Link>
-            {categories.map((category) => (
-              <Link
-                key={category.slug}
-                to={`/category/${category.slug}`}
-                onClick={() => setDrawerOpen(false)}
-              >
-                <Icon name="book" size={18} /> {category.name}
-              </Link>
-            ))}
-            <span className="drawer_label">Community</span>
-            {secondaryLinks
-              .filter((item) => !["/pyqs", "/syllabus"].includes(item.to))
-              .map((item) => (
-                <Link key={item.to} to={item.to} onClick={() => setDrawerOpen(false)}>
+            <span className="drawer_label">Main pages</span>
+            {drawerPrimary.map((item) => {
+              const active =
+                item.to === "/#forum"
+                  ? path === "/" && location.hash === "#forum"
+                  : item.to === "/"
+                    ? path === "/" && !location.hash
+                    : path === item.to || path.startsWith(`${item.to}/`);
+              return (
+                <Link
+                  key={item.to}
+                  to={item.to}
+                  className={active ? "is-active" : undefined}
+                  aria-current={active ? "page" : undefined}
+                  onClick={() => setDrawerOpen(false)}
+                >
                   <Icon name={item.icon} size={18} /> {item.label}
                 </Link>
-              ))}
+              );
+            })}
+
+            {session && profile && (
+              <>
+                <span className="drawer_label">Account</span>
+                <Link
+                  to="/panel"
+                  className={path === "/panel" ? "is-active" : undefined}
+                  aria-current={path === "/panel" ? "page" : undefined}
+                  onClick={() => setDrawerOpen(false)}
+                >
+                  <Icon name="user" size={18} /> Tumhari space
+                </Link>
+                <Link
+                  to="/new"
+                  className={path === "/new" ? "is-active" : undefined}
+                  aria-current={path === "/new" ? "page" : undefined}
+                  onClick={() => setDrawerOpen(false)}
+                >
+                  <Icon name="plus" size={18} /> Discussion shuru karo
+                </Link>
+                {profile.role === "moderator" || profile.role === "admin" ? (
+                  <Link
+                    to="/moderator"
+                    className={path === "/moderator" ? "is-active" : undefined}
+                    aria-current={path === "/moderator" ? "page" : undefined}
+                    onClick={() => setDrawerOpen(false)}
+                  >
+                    <Icon name="shield" size={18} /> Moderation queue
+                  </Link>
+                ) : null}
+                {profile.role === "admin" ? (
+                  <Link
+                    to="/admin"
+                    className={path.startsWith("/admin") ? "is-active" : undefined}
+                    aria-current={path.startsWith("/admin") ? "page" : undefined}
+                    onClick={() => setDrawerOpen(false)}
+                  >
+                    <Icon name="settings" size={18} /> Admin panel
+                  </Link>
+                ) : null}
+                <button
+                  type="button"
+                  className="drawer_signout"
+                  onClick={() => {
+                    setDrawerOpen(false);
+                    void signOut().then(() => navigate("/"));
+                  }}
+                >
+                  <Icon name="logout" size={18} /> Logout karo
+                </button>
+              </>
+            )}
+
+            <span className="drawer_label">Community</span>
+            {drawerCommunity.map((item) => (
+              <Link
+                key={item.to}
+                to={item.to}
+                className={path === item.to ? "is-active" : undefined}
+                aria-current={path === item.to ? "page" : undefined}
+                onClick={() => setDrawerOpen(false)}
+              >
+                <Icon name={item.icon} size={18} /> {item.label}
+              </Link>
+            ))}
           </nav>
 
           <div className="drawer_footer">
@@ -496,14 +526,9 @@ export default function App() {
             <Link to="/privacy" onClick={() => setDrawerOpen(false)}>
               Privacy
             </Link>
-            <Link to="/contact" onClick={() => setDrawerOpen(false)}>
-              Contact
-            </Link>
           </div>
         </aside>
       </div>
-        </>
-      )}
     </div>
   );
 }
